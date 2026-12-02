@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 
 import { Assert, TestClass, TestData, TestMethod } from "@noldova/context.testing";
-import { BrandException, Glyph, NoldovaSansRounded, SegmentKind } from "@noldova/brand";
+import { BrandException, CurveSegment, Glyph, NoldovaSansRounded } from "@noldova/brand";
 
 @TestClass
 export class NoldovaSansRoundedTests {
@@ -48,7 +48,7 @@ export class NoldovaSansRoundedTests {
     for (const font of [open, closed]) {
       const glyph = font.glyphOf("I");
 
-      Assert.areEqual(JSON.stringify(["line", "curve", "line", "curve", "line", "curve", "line", "curve"]), JSON.stringify(glyph.contours.flat().map(t => t.kind)));
+      Assert.areEqual(JSON.stringify(["line", "curve", "line", "curve", "line", "curve", "line", "curve"]), JSON.stringify(glyph.contours.flat().map(t => t instanceof CurveSegment ? "curve" : "line")));
       Assert.areEqual(0, glyph.left);
       Assert.areEqual(150, glyph.right);
     }
@@ -59,7 +59,7 @@ export class NoldovaSansRoundedTests {
     const font = new NoldovaSansRounded("{\"capHeight\": 700, \"glyphs\": {\"D\": [[[0, 0], [100, 0], [400, 0, 400, 700, 100, 700], [0, 700]]]}}");
 
     Assert.areEqual(JSON.stringify(["D"]), JSON.stringify(font.letters));
-    Assert.isTrue(font.glyphOf("D").contours.flat().some(t => t.kind === SegmentKind.Curve && t.control1.x === 400 && t.control2.x === 400));
+    Assert.isTrue(font.glyphOf("D").contours.flat().some(t => t instanceof CurveSegment && t.control1.x === 400 && t.control2.x === 400));
   }
 
   @TestMethod

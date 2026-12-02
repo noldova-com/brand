@@ -187,7 +187,7 @@ export declare class GroupColours {
 }
 
 /**
- * Noldova's own icon: the "N" of its wordmark on a white tile with a light grey edge; it belongs to no group.
+ * Noldova's own icon: the "N" of Noldova Sans Rounded on a white tile with a light grey edge; it belongs to no group.
  *
  * @example
  * ```ts
@@ -214,6 +214,12 @@ export declare class NoldovaIcon {
   public static readonly glyphColour: string;
 
   /**
+   * The height of the "N" in the 512 by 512 source, `216`, about as tall as the apps' glyphs; {@link WordmarkSetter.buildNoldovaIcon}
+   * sets it at this height, centred.
+   */
+  public static readonly glyphHeight: number;
+
+  /**
    * The name the icon's source carries as its label, `"Noldova"`.
    */
   public static readonly label: string;
@@ -222,6 +228,11 @@ export declare class NoldovaIcon {
    * The sizes, in pixels, the package ships a file of its own for, `[16, 32, 64, 256]`, each with its edge exactly 1 device pixel wide.
    */
   public static readonly sizes: readonly number[];
+
+  /**
+   * The size, in pixels, of the icon's source and view box, `512`, which `icons/noldova.svg` is built for.
+   */
+  public static readonly sourceSize: number;
 
   /**
    * The colour of the tile, `"#ffffff"`.
@@ -242,6 +253,22 @@ export declare class NoldovaIcon {
    * ```
    */
   public static fileAt(size: number): string;
+
+  /**
+   * Gives the tile's edge for one size: a `<rect>` stroked in {@link NoldovaIcon.edgeColour}, 512 / size units wide and inset by
+   * half that, so it is one device pixel wide and wholly inside the tile.
+   *
+   * @param size The size the icon is shown at, in pixels, a whole number from 1.
+   * @returns The `<rect>` element, its numbers with at most three decimals.
+   *
+   * @example
+   * ```ts
+   * import { NoldovaIcon } from "@noldova/brand";
+   *
+   * const edge = NoldovaIcon.edgeAt(512); // '<rect x="0.5" y="0.5" width="511" height="511" rx="111.5" fill="none" stroke="#e0e0e0" stroke-width="1"/>'
+   * ```
+   */
+  public static edgeAt(size: number): string;
 }
 
 /**
@@ -601,21 +628,6 @@ export declare class BrandAssets {
 }
 
 /**
- * Whether a {@link Segment} is a straight line or a cubic Bézier curve.
- *
- * @example
- * ```ts
- * import { Point, Segment, SegmentKind } from "@noldova/brand";
- *
- * const isLine = Segment.line(new Point(0, 0), new Point(10, 0)).kind === SegmentKind.Line; // true
- * ```
- */
-export declare enum SegmentKind {
-  Line = "line",
-  Curve = "curve"
-}
-
-/**
  * A point, or a direction, in a glyph's units, with y growing upward as in a font.
  *
  * @example
@@ -756,72 +768,33 @@ export declare class Point {
 }
 
 /**
- * One piece of a glyph's contour: a straight line, or a cubic Bézier curve with two control points.
+ * One piece of a glyph's contour: a {@link LineSegment} or a {@link CurveSegment}.
  *
  * @example
  * ```ts
- * import { Point, Segment } from "@noldova/brand";
+ * import { LineSegment, Point } from "@noldova/brand";
+ * import type { Segment } from "@noldova/brand";
  *
- * const stem = Segment.line(new Point(66, 0), new Point(66, 728));
+ * const stem: Segment = new LineSegment(new Point(66, 0), new Point(66, 728));
  * const length = stem.length; // 728
  * ```
  */
-export declare class Segment {
-  /** Whether it is a line or a curve. */
-  public readonly kind: SegmentKind;
+export declare abstract class Segment {
   /** Where it starts. */
   public readonly start: Point;
-  /** The curve's first control point; a line's start. */
-  public readonly control1: Point;
-  /** The curve's second control point; a line's end. */
-  public readonly control2: Point;
   /** Where it ends. */
   public readonly end: Point;
 
-  private constructor();
+  protected constructor(start: Point, end: Point);
 
-  /**
-   * Makes a straight line.
-   *
-   * @param start Where it starts.
-   * @param end Where it ends.
-   * @returns The line.
-   *
-   * @example
-   * ```ts
-   * import { Point, Segment } from "@noldova/brand";
-   *
-   * const bar = Segment.line(new Point(0, 0), new Point(100, 0));
-   * ```
-   */
-  public static line(start: Point, end: Point): Segment;
+  /** Its length. */
+  public abstract get length(): number;
 
-  /**
-   * Makes a cubic Bézier curve.
-   *
-   * @param start Where it starts.
-   * @param control1 The control point that sets its direction at the start.
-   * @param control2 The control point that sets its direction at the end.
-   * @param end Where it ends.
-   * @returns The curve.
-   *
-   * @example
-   * ```ts
-   * import { Point, Segment } from "@noldova/brand";
-   *
-   * const bowl = Segment.curve(new Point(0, 0), new Point(0, 55), new Point(45, 100), new Point(100, 100));
-   * ```
-   */
-  public static curve(start: Point, control1: Point, control2: Point, end: Point): Segment;
+  /** Its direction where it starts, 1 long. */
+  public abstract get startDirection(): Point;
 
-  /** Its length: exact for a line, and the sum of 64 equal steps of its parameter for a curve. */
-  public get length(): number;
-
-  /** Its direction where it starts, 1 long: toward the first control point that isn't the start, or else toward the end. */
-  public get startDirection(): Point;
-
-  /** Its direction where it ends, 1 long: from the last control point that isn't the end, or else from the start. */
-  public get endDirection(): Point;
+  /** Its direction where it ends, 1 long. */
+  public abstract get endDirection(): Point;
 
   /**
    * Gives the point at a share of its parameter.
@@ -831,44 +804,237 @@ export declare class Segment {
    *
    * @example
    * ```ts
-   * import { Point, Segment } from "@noldova/brand";
+   * import { LineSegment, Point } from "@noldova/brand";
    *
-   * const middle = Segment.line(new Point(0, 0), new Point(10, 0)).at(0.5); // (5, 0)
+   * const middle = new LineSegment(new Point(0, 0), new Point(10, 0)).at(0.5); // (5, 0)
    * ```
    */
-  public at(share: number): Point;
+  public abstract at(share: number): Point;
 
   /**
    * Splits it in two at a share of its parameter.
    *
    * @param share From 0 to 1.
-   * @returns The part before the point and the part after it, of the same kind, together drawing the same path.
+   * @returns The part before the point and the part after it, of its own kind, together drawing the same path.
    *
    * @example
    * ```ts
-   * import { Point, Segment } from "@noldova/brand";
+   * import { LineSegment, Point } from "@noldova/brand";
    *
-   * const [first, rest] = Segment.line(new Point(0, 0), new Point(10, 0)).split(0.3);
+   * const first = new LineSegment(new Point(0, 0), new Point(10, 0)).split(0.3).before; // (0, 0) to (3, 0)
    * ```
    */
-  public split(share: number): readonly [Segment, Segment];
+  public abstract split(share: number): SplitSegment;
 
   /**
    * Gives the share of its parameter at a distance along it.
    *
    * @param distance How far along it to go.
    * @param fromEnd Whether to measure from its end rather than from its start.
-   * @returns The share: exact for a line; for a curve, the first of 200 equal steps of its parameter that reaches the distance, or
-   * the far end when none does.
+   * @returns The share.
    *
    * @example
    * ```ts
-   * import { Point, Segment } from "@noldova/brand";
+   * import { LineSegment, Point } from "@noldova/brand";
    *
-   * const share = Segment.line(new Point(0, 0), new Point(10, 0)).shareAt(2, true); // 0.8
+   * const share = new LineSegment(new Point(0, 0), new Point(10, 0)).shareAt(2, true); // 0.8
    * ```
    */
+  public abstract shareAt(distance: number, fromEnd: boolean): number;
+
+  /**
+   * Turns it over a horizontal line, for a glyph turned upside down.
+   *
+   * @param height The glyph's height: a point at y goes to height - y.
+   * @returns The segment turned over and run backward, so a turned contour keeps its winding.
+   *
+   * @example
+   * ```ts
+   * import { LineSegment, Point } from "@noldova/brand";
+   *
+   * const turned = new LineSegment(new Point(0, 0), new Point(10, 100)).turnedOver(728); // (10, 628) to (0, 728)
+   * ```
+   */
+  public abstract turnedOver(height: number): Segment;
+
+  /**
+   * Gives the SVG path command that draws it from its start.
+   *
+   * @param place Writes a point as the command's coordinates.
+   * @returns `L` and its end for a line; `C`, its control points and its end for a curve.
+   *
+   * @example
+   * ```ts
+   * import { LineSegment, Point } from "@noldova/brand";
+   *
+   * const command = new LineSegment(new Point(0, 0), new Point(10, 0)).pathCommand(t => `${t.x} ${t.y}`); // "L10 0"
+   * ```
+   */
+  public abstract pathCommand(place: (point: Point) => string): string;
+}
+
+/**
+ * A {@link Segment} split in two.
+ *
+ * @example
+ * ```ts
+ * import { LineSegment, Point } from "@noldova/brand";
+ *
+ * const halves = new LineSegment(new Point(0, 0), new Point(10, 0)).split(0.5);
+ * const middle = halves.before.end; // (5, 0)
+ * ```
+ */
+export declare class SplitSegment {
+  /** The part from the segment's start to the point. */
+  public readonly before: Segment;
+  /** The part from the point to the segment's end. */
+  public readonly after: Segment;
+
+  /**
+   * Makes a split segment.
+   *
+   * @param before The part from the segment's start to the point.
+   * @param after The part from the point to the segment's end.
+   *
+   * @example
+   * ```ts
+   * import { LineSegment, Point, SplitSegment } from "@noldova/brand";
+   *
+   * const middle = new Point(5, 0);
+   * const halves = new SplitSegment(new LineSegment(new Point(0, 0), middle), new LineSegment(middle, new Point(10, 0)));
+   * ```
+   */
+  public constructor(before: Segment, after: Segment);
+}
+
+/**
+ * A straight {@link Segment}, whose length and shares along it are exact.
+ *
+ * @example
+ * ```ts
+ * import { LineSegment, Point } from "@noldova/brand";
+ *
+ * const bar = new LineSegment(new Point(0, 0), new Point(100, 0));
+ * ```
+ */
+export declare class LineSegment extends Segment {
+  /**
+   * Makes a line.
+   *
+   * @param start Where it starts.
+   * @param end Where it ends.
+   *
+   * @example
+   * ```ts
+   * import { LineSegment, Point } from "@noldova/brand";
+   *
+   * const stem = new LineSegment(new Point(66, 0), new Point(66, 728));
+   * ```
+   */
+  public constructor(start: Point, end: Point);
+
+  /** Its exact length. */
+  public get length(): number;
+
+  /** Its direction, 1 long. */
+  public get startDirection(): Point;
+
+  /** Its direction, 1 long, the same as where it starts. */
+  public get endDirection(): Point;
+
+  /**
+   * {@inheritDoc Segment.at}
+   */
+  public at(share: number): Point;
+
+  /**
+   * {@inheritDoc Segment.split}
+   */
+  public split(share: number): SplitSegment;
+
+  /**
+   * {@inheritDoc Segment.shareAt}
+   */
   public shareAt(distance: number, fromEnd: boolean): number;
+
+  /**
+   * {@inheritDoc Segment.turnedOver}
+   */
+  public turnedOver(height: number): LineSegment;
+
+  /**
+   * {@inheritDoc Segment.pathCommand}
+   */
+  public pathCommand(place: (point: Point) => string): string;
+}
+
+/**
+ * A cubic Bézier {@link Segment}, with two control points: its length is the sum of 64 equal steps of its parameter, and the
+ * share at a distance along it the first of 200 equal steps that reaches the distance, or the far end when none does.
+ *
+ * @example
+ * ```ts
+ * import { CurveSegment, Point } from "@noldova/brand";
+ *
+ * const bowl = new CurveSegment(new Point(0, 0), new Point(0, 55), new Point(45, 100), new Point(100, 100));
+ * ```
+ */
+export declare class CurveSegment extends Segment {
+  /** The control point that sets its direction at the start. */
+  public readonly control1: Point;
+  /** The control point that sets its direction at the end. */
+  public readonly control2: Point;
+
+  /**
+   * Makes a curve.
+   *
+   * @param start Where it starts.
+   * @param control1 The control point that sets its direction at the start.
+   * @param control2 The control point that sets its direction at the end.
+   * @param end Where it ends.
+   *
+   * @example
+   * ```ts
+   * import { CurveSegment, Point } from "@noldova/brand";
+   *
+   * const bowl = new CurveSegment(new Point(0, 0), new Point(0, 55), new Point(45, 100), new Point(100, 100));
+   * ```
+   */
+  public constructor(start: Point, control1: Point, control2: Point, end: Point);
+
+  /** The sum of 64 equal steps of its parameter. */
+  public get length(): number;
+
+  /** Toward the first control point that isn't the start, or else toward the end; 1 long. */
+  public get startDirection(): Point;
+
+  /** From the last control point that isn't the end, or else from the start; 1 long. */
+  public get endDirection(): Point;
+
+  /**
+   * {@inheritDoc Segment.at}
+   */
+  public at(share: number): Point;
+
+  /**
+   * {@inheritDoc Segment.split}
+   */
+  public split(share: number): SplitSegment;
+
+  /**
+   * {@inheritDoc Segment.shareAt}
+   */
+  public shareAt(distance: number, fromEnd: boolean): number;
+
+  /**
+   * {@inheritDoc Segment.turnedOver}
+   */
+  public turnedOver(height: number): CurveSegment;
+
+  /**
+   * {@inheritDoc Segment.pathCommand}
+   */
+  public pathCommand(place: (point: Point) => string): string;
 }
 
 /**
@@ -876,12 +1042,13 @@ export declare class Segment {
  *
  * @example
  * ```ts
- * import { Glyph, Point, Segment } from "@noldova/brand";
+ * import { Glyph, LineSegment, Point } from "@noldova/brand";
  *
  * const a = new Point(0, 0);
  * const b = new Point(100, 0);
  * const c = new Point(100, 100);
- * const square = new Glyph([[Segment.line(a, b), Segment.line(b, c), Segment.line(c, new Point(0, 100)), Segment.line(new Point(0, 100), a)]]);
+ * const d = new Point(0, 100);
+ * const square = new Glyph([[new LineSegment(a, b), new LineSegment(b, c), new LineSegment(c, d), new LineSegment(d, a)]]);
  * const width = square.right - square.left; // 100
  * ```
  */
@@ -911,12 +1078,12 @@ export declare class Glyph {
    *
    * @example
    * ```ts
-   * import { Glyph, Point, Segment } from "@noldova/brand";
+   * import { Glyph, LineSegment, Point } from "@noldova/brand";
    *
    * const a = new Point(0, 0);
    * const b = new Point(10, 0);
    * const c = new Point(0, 10);
-   * const area = Glyph.areaOf([Segment.line(a, b), Segment.line(b, c), Segment.line(c, a)]); // 50
+   * const area = Glyph.areaOf([new LineSegment(a, b), new LineSegment(b, c), new LineSegment(c, a)]); // 50
    * ```
    */
   public static areaOf(contour: readonly Segment[]): number;
@@ -1000,13 +1167,13 @@ export declare class GlyphRounder {
    *
    * @example
    * ```ts
-   * import { Glyph, GlyphRounder, Point, Segment } from "@noldova/brand";
+   * import { Glyph, GlyphRounder, LineSegment, Point } from "@noldova/brand";
    *
    * const a = new Point(0, 0);
    * const b = new Point(400, 0);
    * const c = new Point(400, 400);
    * const d = new Point(0, 400);
-   * const square = new Glyph([[Segment.line(a, b), Segment.line(b, c), Segment.line(c, d), Segment.line(d, a)]]);
+   * const square = new Glyph([[new LineSegment(a, b), new LineSegment(b, c), new LineSegment(c, d), new LineSegment(d, a)]]);
    * const rounded = new GlyphRounder(75, 18).round(square); // four lines, four quarter circles
    * ```
    */
@@ -1093,12 +1260,12 @@ export declare class NoldovaSansRounded {
  * import { Logo, Wordmarks } from "@noldova/brand";
  *
  * const layout = Wordmarks.layoutOf(Logo.TeamRunWordmark);
- * const word = layout.letters.map(([letter]) => letter).join(""); // "TEAMRUN"
+ * const word = layout.letters.map(t => t.letter).join(""); // "TEAMRUN"
  * ```
  */
 export declare class WordmarkLayout {
-  /** Each letter, with the gap from the ink of the letter before it to its own ink, in the wordmark's units; the first gap is 0. */
-  public readonly letters: readonly (readonly [string, number])[];
+  /** Each letter, with the gap before its ink. */
+  public readonly letters: readonly WordmarkLetter[];
   /** The top of its view box. */
   public readonly top: number;
   /** The height of its view box. */
@@ -1116,12 +1283,44 @@ export declare class WordmarkLayout {
    *
    * @example
    * ```ts
-   * import { WordmarkLayout } from "@noldova/brand";
+   * import { WordmarkLayout, WordmarkLetter } from "@noldova/brand";
    *
-   * const layout = new WordmarkLayout([["N", 0], ["O", 33.463]], 0, 197.396, 194.141);
+   * const layout = new WordmarkLayout([new WordmarkLetter("N", 0), new WordmarkLetter("O", 33.463)], 0, 197.396, 194.141);
    * ```
    */
-  public constructor(letters: readonly (readonly [string, number])[], top: number, height: number, baseline: number);
+  public constructor(letters: readonly WordmarkLetter[], top: number, height: number, baseline: number);
+}
+
+/**
+ * A letter of a {@link WordmarkLayout}.
+ *
+ * @example
+ * ```ts
+ * import { Logo, Wordmarks } from "@noldova/brand";
+ *
+ * const first = Wordmarks.layoutOf(Logo.NoldovaWordmark).letters[0]?.letter; // "N"
+ * ```
+ */
+export declare class WordmarkLetter {
+  /** The letter, one of {@link NoldovaSansRounded.letters}. */
+  public readonly letter: string;
+  /** The gap from the ink of the letter before it to its own ink, in the wordmark's units; the first letter's is 0. */
+  public readonly gap: number;
+
+  /**
+   * Makes a letter.
+   *
+   * @param letter The letter.
+   * @param gap The gap from the ink of the letter before it to its own ink, in the wordmark's units, negative when they overlap.
+   *
+   * @example
+   * ```ts
+   * import { WordmarkLetter } from "@noldova/brand";
+   *
+   * const a = new WordmarkLetter("A", -2.636);
+   * ```
+   */
+  public constructor(letter: string, gap: number);
 }
 
 /**
@@ -1155,11 +1354,11 @@ export declare class Wordmarks {
 }
 
 /**
- * Sets a wordmark's source in Noldova Sans Rounded.
+ * Sets each wordmark's source, and Noldova's icon's, in Noldova Sans Rounded.
  *
  * @remarks
- * The repository's `npm run wordmarks` writes each source in `logos/` with it, and the tests check that each source is what it
- * sets; an app never needs it.
+ * The repository's `npm run wordmarks` writes each source in `logos/` and `icons/noldova.svg` with it, and the tests check that
+ * each source is what it sets; an app never needs it.
  *
  * @example
  * ```ts
@@ -1208,4 +1407,24 @@ export declare class WordmarkSetter {
    * ```
    */
   public build(logo: Logo): string;
+
+  /**
+   * Sets Noldova's icon.
+   *
+   * @returns The source of {@link NoldovaIcon.file}, ending in a newline: the 512 by 512 `<svg>` labelled "Noldova", the white
+   * tile, its edge at 512 px, and the font's "N" in {@link NoldovaIcon.glyphColour}, scaled from the font's cap height to
+   * {@link NoldovaIcon.glyphHeight} and centred on the tile, with coordinates of at most three decimals.
+   * @throws {@link BrandException} synchronously, when the font doesn't draw an "N".
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { NoldovaSansRounded, WordmarkSetter } from "@noldova/brand";
+   *
+   * const setter = new WordmarkSetter(new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8")));
+   * const icon = setter.buildNoldovaIcon();
+   * ```
+   */
+  public buildNoldovaIcon(): string;
 }

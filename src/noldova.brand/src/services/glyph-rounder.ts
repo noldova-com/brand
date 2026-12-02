@@ -6,30 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { SegmentKind } from "../enums/segment-kind.js";
+import "@noldova/context.core";
+import { Corner } from "../models/corner.js";
+import { CurveSegment } from "../models/curve-segment.js";
 import { Glyph } from "../models/glyph.js";
+import { LineSegment } from "../models/line-segment.js";
+import { Neighbours } from "../models/neighbours.js";
 import { Point } from "../models/point.js";
-import { Segment } from "../models/segment.js";
-
-interface Neighbours<T> {
-  readonly index: number;
-  readonly before: T;
-  readonly item: T;
-  readonly after: T;
-}
-
-interface Corner {
-  readonly segment: Segment;
-  readonly distance: number;
-  readonly turn: number;
-  readonly incoming: Point;
-  readonly outgoing: Point;
-}
-
-interface Tip {
-  readonly corner: Point;
-  readonly radius: number;
-}
+import type { Segment } from "../models/segment.js";
+import { Tip } from "../models/tip.js";
 
 export class GlyphRounder {
   private static readonly CORNER_CHORD: number = 30;
@@ -58,9 +43,9 @@ export class GlyphRounder {
     let joined = true;
     while (joined) {
       joined = false;
-      for (const near of GlyphRounder.neighbours(contour)) {
+      for (const near of Neighbours.around(contour)) {
         const corner = GlyphRounder.cornerOf(near);
-        if (corner !== undefined) {
+        if (!Object.isUndefined(corner)) {
           GlyphRounder.join(contour, near, corner);
           joined = true;
           break;
@@ -72,7 +57,7 @@ export class GlyphRounder {
   }
 
   private static cornerOf(near: Neighbours<Segment>): Point | undefined {
-    if (near.item.kind !== SegmentKind.Curve || near.before.kind !== SegmentKind.Line || near.after.kind !== SegmentKind.Line
+    if (!(near.item instanceof CurveSegment) || !(near.before instanceof LineSegment) || !(near.after instanceof LineSegment)
       || near.item.end.minus(near.item.start).length >= GlyphRounder.CORNER_CHORD)
       return undefined;
 
@@ -82,13 +67,13 @@ export class GlyphRounder {
   private roundContour(source: readonly Segment[], counterClockwise: boolean): Segment[] {
     const contour = [...source];
     const tipRadii = this.roundTips(contour, counterClockwise);
-    const corners = [...GlyphRounder.neighbours(contour)].map(t => this.cornerAfter(t.item, t.after, counterClockwise, tipRadii.get(t.item.end)));
-    const trimmed = [...GlyphRounder.neighbours(corners)].map(t => {
-      const shortened = t.item.distance > 0 ? t.item.segment.split(t.item.segment.shareAt(t.item.distance, true))[0] : t.item.segment;
-      return { ...t.item, segment: t.before.distance > 0 ? shortened.split(shortened.shareAt(t.before.distance, false))[1] : shortened };
+    const corners = [...Neighbours.around(contour)].map(t => this.cornerAfter(t.item, t.after, counterClockwise, tipRadii.get(t.item.end)));
+    const trimmed = [...Neighbours.around(corners)].map(t => {
+      const shortened = t.item.distance > 0 ? t.item.segment.split(t.item.segment.shareAt(t.item.distance, true)).before : t.item.segment;
+      return t.item.along(t.before.distance > 0 ? shortened.split(shortened.shareAt(t.before.distance, false)).after : shortened);
     });
 
-    return [...GlyphRounder.neighbours(trimmed)].flatMap(t => {
+    return [...Neighbours.around(trimmed)].flatMap(t => {
       if (t.item.distance <= 0)
         return [t.item.segment];
 
@@ -96,7 +81,7 @@ export class GlyphRounder {
       const end = t.after.segment.start;
       const radius = t.item.distance / Math.tan(t.item.turn / 2);
       const handle = GlyphRounder.HANDLE * Math.tan(t.item.turn / 4) * radius;
-      return [t.item.segment, Segment.curve(start, start.plus(t.item.incoming.times(handle)), end.minus(t.item.outgoing.times(handle)), end)];
+      return [t.item.segment, new CurveSegment(start, start.plus(t.item.incoming.times(handle)), end.minus(t.item.outgoing.times(handle)), end)];
     });
   }
 
@@ -105,9 +90,9 @@ export class GlyphRounder {
     let joined = true;
     while (joined) {
       joined = false;
-      for (const near of GlyphRounder.neighbours(contour)) {
+      for (const near of Neighbours.around(contour)) {
         const tip = this.tipOf(near, counterClockwise);
-        if (tip !== undefined) {
+        if (!Object.isUndefined(tip)) {
           GlyphRounder.join(contour, near, tip.corner);
           radii.set(tip.corner, tip.radius);
           joined = true;
@@ -121,7 +106,7 @@ export class GlyphRounder {
 
   private tipOf(near: Neighbours<Segment>, counterClockwise: boolean): Tip | undefined {
     const { before, item: edge, after } = near;
-    if (before.kind !== SegmentKind.Line || edge.kind !== SegmentKind.Line || after.kind !== SegmentKind.Line)
+    if (!(before instanceof LineSegment) || !(edge instanceof LineSegment) || !(after instanceof LineSegment))
       return undefined;
 
     const incoming = before.endDirection;
@@ -133,13 +118,13 @@ export class GlyphRounder {
 
     const corner = GlyphRounder.meeting(before.start, incoming, after.end, outgoing);
     const turn = Math.abs(GlyphRounder.turnOf(incoming, outgoing));
-    if (corner === undefined || turn < GlyphRounder.TIP_TURN)
+    if (Object.isUndefined(corner) || turn < GlyphRounder.TIP_TURN)
       return undefined;
 
     const outward = counterClockwise ? new Point(along.y, -along.x) : new Point(-along.y, along.x);
     const depth = corner.minus(edge.start).dot(outward);
     const radius = depth / (1 / Math.sin((Math.PI - turn) / 2) - 1);
-    return depth > 0 && radius <= GlyphRounder.TIP_RADIUS * this.outerRadius ? { corner, radius } : undefined;
+    return depth > 0 && radius <= GlyphRounder.TIP_RADIUS * this.outerRadius ? new Tip(corner, radius) : undefined;
   }
 
   private cornerAfter(segment: Segment, next: Segment, counterClockwise: boolean, tipRadius: number | undefined): Corner {
@@ -147,32 +132,18 @@ export class GlyphRounder {
     const outgoing = next.startDirection;
     const turn = GlyphRounder.turnOf(incoming, outgoing);
     if (Math.abs(turn) < GlyphRounder.SMOOTH_TURN)
-      return { segment, distance: 0, turn: 0, incoming, outgoing };
+      return new Corner(segment, 0, 0, incoming, outgoing);
 
     const radius = tipRadius ?? (GlyphRounder.isOuter(incoming.cross(outgoing), counterClockwise) ? this.outerRadius : this.innerRadius);
     const distance = Math.min(radius * Math.tan(Math.abs(turn) / 2), segment.length / 2, next.length / 2);
-    return { segment, distance, turn: Math.abs(turn), incoming, outgoing };
+    return new Corner(segment, distance, Math.abs(turn), incoming, outgoing);
   }
 
   private static join(contour: Segment[], near: Neighbours<Segment>, corner: Point): void {
     const count = contour.length;
-    contour[(near.index + count - 1) % count] = Segment.line(near.before.start, corner);
-    contour[(near.index + 1) % count] = Segment.line(corner, near.after.end);
+    contour[(near.index + count - 1) % count] = new LineSegment(near.before.start, corner);
+    contour[(near.index + 1) % count] = new LineSegment(corner, near.after.end);
     contour.splice(near.index, 1);
-  }
-
-  private static *neighbours<T>(items: readonly T[]): Generator<Neighbours<T>> {
-    let before: T | undefined;
-    let item: T | undefined;
-    let index = -2;
-    for (const after of [...items.slice(-1), ...items, ...items.slice(0, 1)]) {
-      if (before !== undefined && item !== undefined)
-        yield { index, before, item, after };
-
-      before = item;
-      item = after;
-      index++;
-    }
   }
 
   private static meeting(point: Point, direction: Point, other: Point, otherDirection: Point): Point | undefined {

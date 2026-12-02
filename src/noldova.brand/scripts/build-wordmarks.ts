@@ -19,6 +19,8 @@ try {
   const setter = new brand.WordmarkSetter(new brand.NoldovaSansRounded(await readFile(brand.NoldovaSansRounded.source, "utf8")));
   for (const logo of Object.values(brand.Logo))
     await writeFile(brand.Logos.sourceOf(logo), setter.build(logo));
+
+  await writeFile(brand.NoldovaIcon.file, setter.buildNoldovaIcon());
 }
 catch (exception) {
   if (!(exception instanceof brand.BrandException))

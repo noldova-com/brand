@@ -6,13 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { WordmarkLetter } from "./wordmark-letter.js";
+
 export class WordmarkLayout {
-  public readonly letters: readonly (readonly [string, number])[];
+  public readonly letters: readonly WordmarkLetter[];
   public readonly top: number;
   public readonly height: number;
   public readonly baseline: number;
 
-  public constructor(letters: readonly (readonly [string, number])[], top: number, height: number, baseline: number) {
+  public constructor(letters: readonly WordmarkLetter[], top: number, height: number, baseline: number) {
     this.letters = letters;
     this.top = top;
     this.height = height;

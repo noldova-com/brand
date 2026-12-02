@@ -7,7 +7,8 @@
  */
 
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { Glyph, Point, Segment } from "@noldova/brand";
+import { CurveSegment, Glyph, LineSegment, Point } from "@noldova/brand";
+import type { Segment } from "@noldova/brand";
 
 @TestClass
 export class GlyphTests {
@@ -17,15 +18,15 @@ export class GlyphTests {
     const b = new Point(10, 0);
     const c = new Point(0, 10);
 
-    Assert.areEqual(50, Glyph.areaOf([Segment.line(a, b), Segment.line(b, c), Segment.line(c, a)]));
-    Assert.areEqual(-50, Glyph.areaOf([Segment.line(a, c), Segment.line(c, b), Segment.line(b, a)]));
+    Assert.areEqual(50, Glyph.areaOf([new LineSegment(a, b), new LineSegment(b, c), new LineSegment(c, a)]));
+    Assert.areEqual(-50, Glyph.areaOf([new LineSegment(a, c), new LineSegment(c, b), new LineSegment(b, a)]));
   }
 
   @TestMethod
   public findsTheLeftAndRightOfItsInkAlongItsCurves(): void {
     const top = new Point(0, 100);
     const bottom = new Point(0, 0);
-    const glyph = new Glyph([[Segment.curve(bottom, new Point(-40, 0), new Point(-40, 100), top), Segment.line(top, bottom)]]);
+    const glyph = new Glyph([[new CurveSegment(bottom, new Point(-40, 0), new Point(-40, 100), top), new LineSegment(top, bottom)]]);
 
     Assert.areEqual(-30, glyph.left);
     Assert.areEqual(0, glyph.right);
@@ -34,9 +35,9 @@ export class GlyphTests {
   @TestMethod
   public turnsOverWithinAHeightKeepingEachContoursTurn(): void {
     const glyph = new Glyph([[
-      Segment.line(new Point(0, 0), new Point(10, 0)),
-      Segment.curve(new Point(10, 0), new Point(10, 5), new Point(5, 10), new Point(0, 10)),
-      Segment.line(new Point(0, 10), new Point(0, 0))
+      new LineSegment(new Point(0, 0), new Point(10, 0)),
+      new CurveSegment(new Point(10, 0), new Point(10, 5), new Point(5, 10), new Point(0, 10)),
+      new LineSegment(new Point(0, 10), new Point(0, 0))
     ]]);
 
     const turned = glyph.turnedOver(100);
@@ -48,6 +49,8 @@ export class GlyphTests {
   }
 
   private static text(segment: Segment): string {
-    return `${segment.kind} ${[segment.start, segment.control1, segment.control2, segment.end].map(t => `${t.x} ${t.y}`).join(" | ")}`;
+    const kind = segment instanceof CurveSegment ? "curve" : "line";
+    const controls = segment instanceof CurveSegment ? [segment.control1, segment.control2] : [segment.start, segment.end];
+    return `${kind} ${[segment.start, ...controls, segment.end].map(t => `${t.x} ${t.y}`).join(" | ")}`;
   }
 }

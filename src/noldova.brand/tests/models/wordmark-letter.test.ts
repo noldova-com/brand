@@ -7,12 +7,15 @@
  */
 
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { SegmentKind } from "@noldova/brand";
+import { WordmarkLetter } from "@noldova/brand";
 
 @TestClass
-export class SegmentKindTests {
+export class WordmarkLetterTests {
   @TestMethod
-  public namesALineAndACurveAsTheFontSourceDoes(): void {
-    Assert.areEqual(JSON.stringify(["line", "curve"]), JSON.stringify(Object.values(SegmentKind)));
+  public keepsItsLetterAndTheGapBeforeIt(): void {
+    const letter = new WordmarkLetter("A", -2.636);
+
+    Assert.areEqual("A", letter.letter);
+    Assert.areEqual(-2.636, letter.gap);
   }
 }

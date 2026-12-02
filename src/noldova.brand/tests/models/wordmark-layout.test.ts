@@ -7,15 +7,17 @@
  */
 
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { WordmarkLayout } from "@noldova/brand";
+import { WordmarkLayout, WordmarkLetter } from "@noldova/brand";
 
 @TestClass
 export class WordmarkLayoutTests {
   @TestMethod
   public keepsItsLettersGapsViewBoxAndBaseline(): void {
-    const layout = new WordmarkLayout([["N", 0], ["O", 33.463]], 0, 197.396, 194.141);
+    const letters = [new WordmarkLetter("N", 0), new WordmarkLetter("O", 33.463)];
 
-    Assert.areEqual(JSON.stringify([["N", 0], ["O", 33.463]]), JSON.stringify(layout.letters));
+    const layout = new WordmarkLayout(letters, 0, 197.396, 194.141);
+
+    Assert.areEqual(letters, layout.letters);
     Assert.areEqual(0, layout.top);
     Assert.areEqual(197.396, layout.height);
     Assert.areEqual(194.141, layout.baseline);

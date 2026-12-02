@@ -7,7 +7,8 @@
  */
 
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { Glyph, GlyphRounder, Point, Segment } from "@noldova/brand";
+import { CurveSegment, Glyph, GlyphRounder, LineSegment, Point } from "@noldova/brand";
+import type { Segment } from "@noldova/brand";
 
 @TestClass
 export class GlyphRounderTests {
@@ -71,11 +72,11 @@ export class GlyphRounderTests {
   public makesASmallCornerCurveBetweenTwoLinesASharpCornerBeforeRoundingIt(): void {
     const rounder = new GlyphRounder(75, 18);
     const softened = new Glyph([[
-      Segment.line(new Point(0, 0), new Point(390, 0)),
-      Segment.curve(new Point(390, 0), new Point(395, 0), new Point(400, 5), new Point(400, 10)),
-      Segment.line(new Point(400, 10), new Point(400, 400)),
-      Segment.line(new Point(400, 400), new Point(0, 400)),
-      Segment.line(new Point(0, 400), new Point(0, 0))
+      new LineSegment(new Point(0, 0), new Point(390, 0)),
+      new CurveSegment(new Point(390, 0), new Point(395, 0), new Point(400, 5), new Point(400, 10)),
+      new LineSegment(new Point(400, 10), new Point(400, 400)),
+      new LineSegment(new Point(400, 400), new Point(0, 400)),
+      new LineSegment(new Point(0, 400), new Point(0, 0))
     ]]);
 
     Assert.areEqual(
@@ -86,10 +87,10 @@ export class GlyphRounderTests {
   @TestMethod
   public keepsALongCurveAndTheSmoothJoinsAtItsEnds(): void {
     const bowl = new Glyph([[
-      Segment.line(new Point(0, 0), new Point(100, 0)),
-      Segment.curve(new Point(100, 0), new Point(200, 0), new Point(200, 200), new Point(100, 200)),
-      Segment.line(new Point(100, 200), new Point(0, 200)),
-      Segment.line(new Point(0, 200), new Point(0, 0))
+      new LineSegment(new Point(0, 0), new Point(100, 0)),
+      new CurveSegment(new Point(100, 0), new Point(200, 0), new Point(200, 200), new Point(100, 200)),
+      new LineSegment(new Point(100, 200), new Point(0, 200)),
+      new LineSegment(new Point(0, 200), new Point(0, 0))
     ]]);
 
     const rounded = new GlyphRounder(75, 18).round(bowl).contours.flat().map(t => GlyphRounderTests.text(t));
@@ -99,10 +100,12 @@ export class GlyphRounderTests {
 
   private static polygon(corners: readonly (readonly number[])[]): Glyph {
     const points = corners.map(([x = 0, y = 0]) => new Point(x, y));
-    return new Glyph([points.map((point, index) => Segment.line(point, points[(index + 1) % points.length] ?? point))]);
+    return new Glyph([points.map((point, index) => new LineSegment(point, points[(index + 1) % points.length] ?? point))]);
   }
 
   private static text(segment: Segment): string {
-    return `${segment.kind} ${[segment.start, segment.control1, segment.control2, segment.end].map(t => `${Number(t.x.toFixed(3))} ${Number(t.y.toFixed(3))}`).join(" | ")}`;
+    const kind = segment instanceof CurveSegment ? "curve" : "line";
+    const controls = segment instanceof CurveSegment ? [segment.control1, segment.control2] : [segment.start, segment.end];
+    return `${kind} ${[segment.start, ...controls, segment.end].map(t => `${Number(t.x.toFixed(3))} ${Number(t.y.toFixed(3))}`).join(" | ")}`;
   }
 }

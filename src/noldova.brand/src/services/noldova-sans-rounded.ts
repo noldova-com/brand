@@ -6,11 +6,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { SegmentKind } from "../enums/segment-kind.js";
+import "@noldova/context.core";
 import { BrandException } from "../exceptions/brand.exception.js";
+import { CurveSegment } from "../models/curve-segment.js";
 import { Glyph } from "../models/glyph.js";
+import { LineSegment } from "../models/line-segment.js";
 import { Point } from "../models/point.js";
-import { Segment } from "../models/segment.js";
+import type { Segment } from "../models/segment.js";
 import { Resources } from "../resources.js";
 import { GlyphRounder } from "./glyph-rounder.js";
 
@@ -27,14 +29,14 @@ export class NoldovaSansRounded {
 
   public constructor(source: string) {
     const value: unknown = JSON.parse(source);
-    const font = NoldovaSansRounded.isRecord(value) ? value : {};
-    const capHeight = font["capHeight"];
-    const glyphs = font["glyphs"];
-    if (typeof capHeight !== "number" || !NoldovaSansRounded.isRecord(glyphs))
+    const font = NoldovaSansRounded.fieldsOf(value);
+    const capHeight = font.get("capHeight");
+    const glyphs = font.get("glyphs");
+    if (!Object.isNumber(capHeight) || !Object.isPlainObject(glyphs))
       throw new BrandException(Resources.formatNotAFontSource(NoldovaSansRounded.source));
 
     this.capHeight = capHeight;
-    this.glyphs = new Map(Object.entries(glyphs).map(([letter, contours]) => [letter, NoldovaSansRounded.glyphFrom(letter, contours)]));
+    this.glyphs = new Map([...NoldovaSansRounded.fieldsOf(glyphs)].map(([letter, contours]) => [letter, NoldovaSansRounded.glyphFrom(letter, contours)]));
   }
 
   public get letters(): string[] {
@@ -44,7 +46,7 @@ export class NoldovaSansRounded {
   public glyphOf(letter: string): Glyph {
     const turned = letter === Resources.turnedLetter;
     const glyph = this.glyphs.get(turned ? Resources.turnedFromLetter : letter);
-    if (glyph === undefined)
+    if (Object.isUndefined(glyph))
       throw new BrandException(Resources.formatNoGlyph(letter, this.letters.join(Resources.listJoin)));
 
     return this.rounder.round(turned ? glyph.turnedOver(this.capHeight) : glyph);
@@ -71,21 +73,21 @@ export class NoldovaSansRounded {
     for (const numbers of rest) {
       const [x1 = 0, y1 = 0, x2 = 0, y2 = 0, x = 0, y = 0] = numbers;
       const segment = numbers.length === NoldovaSansRounded.CURVE_NUMBERS
-        ? Segment.curve(current, new Point(x1, y1), new Point(x2, y2), new Point(x, y))
-        : Segment.line(current, new Point(x1, y1));
-      if (segment.kind === SegmentKind.Curve || segment.end.minus(segment.start).length > NoldovaSansRounded.SAME_POINT)
+        ? new CurveSegment(current, new Point(x1, y1), new Point(x2, y2), new Point(x, y))
+        : new LineSegment(current, new Point(x1, y1));
+      if (segment instanceof CurveSegment || segment.end.minus(segment.start).length > NoldovaSansRounded.SAME_POINT)
         segments.push(segment);
       current = segment.end;
     }
 
     if (start.minus(current).length > NoldovaSansRounded.SAME_POINT)
-      segments.push(Segment.line(current, start));
+      segments.push(new LineSegment(current, start));
 
     return segments;
   }
 
-  private static isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
+  private static fieldsOf(value: unknown): ReadonlyMap<string, unknown> {
+    return new Map<string, unknown>(Object.isPlainObject(value) ? Object.entries(value) : []);
   }
 
   private static isList(value: unknown): value is readonly unknown[] {
@@ -97,6 +99,6 @@ export class NoldovaSansRounded {
   }
 
   private static isPoint(value: unknown, count: number): value is readonly number[] {
-    return NoldovaSansRounded.isList(value) && value.length === count && value.every(t => typeof t === "number" && Number.isFinite(t));
+    return NoldovaSansRounded.isList(value) && value.length === count && value.every(t => Object.isNumber(t) && Number.isFinite(t));
   }
 }

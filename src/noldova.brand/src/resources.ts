@@ -19,6 +19,7 @@ export class Resources {
   public static readonly listJoin: string = ", ";
   public static readonly logosFolder: string = "logos";
   public static readonly noColour: string = "none";
+  public static readonly noldovaIconLetter: string = "N";
   public static readonly noldovaFileName: string = "noldova";
   public static readonly noldovaName: string = "Noldova";
   public static readonly quote: string = "\"";
@@ -141,6 +142,14 @@ export class Resources {
 
   public static formatWordmark(viewBox: string, name: string, path: string): string {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="${name}"><title>${name}</title><path fill="currentColor" d="${path}"/></svg>\n`;
+  }
+
+  public static formatGlyphPath(colour: string, path: string): string {
+    return `<path fill="${colour}" d="${path}"/>`;
+  }
+
+  public static formatNoldovaIcon(start: string, tile: string, edge: string, glyph: string): string {
+    return `${start}\n  ${tile}\n  ${edge}\n  ${glyph}\n</svg>\n`;
   }
 
   public static formatNotAFontSource(path: string): string {

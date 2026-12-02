@@ -6,9 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { SegmentKind } from "../enums/segment-kind.js";
-import { Point } from "./point.js";
-import { Segment } from "./segment.js";
+import type { Point } from "./point.js";
+import type { Segment } from "./segment.js";
 
 export class Glyph {
   private static readonly AREA_STEPS: number = 16;
@@ -38,10 +37,7 @@ export class Glyph {
   }
 
   public turnedOver(height: number): Glyph {
-    const turn = (point: Point): Point => new Point(point.x, height - point.y);
-    return new Glyph(this.contours.map(contour => contour.toReversed().map(segment => segment.kind === SegmentKind.Line
-      ? Segment.line(turn(segment.end), turn(segment.start))
-      : Segment.curve(turn(segment.end), turn(segment.control2), turn(segment.control1), turn(segment.start)))));
+    return new Glyph(this.contours.map(contour => contour.toReversed().map(t => t.turnedOver(height))));
   }
 
   private inkPoints(): Point[] {

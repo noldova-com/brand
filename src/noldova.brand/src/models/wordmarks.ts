@@ -8,17 +8,30 @@
 
 import { Logo } from "../enums/logo.js";
 import { WordmarkLayout } from "./wordmark-layout.js";
+import { WordmarkLetter } from "./wordmark-letter.js";
 
 export class Wordmarks {
   private static readonly NOLDOVA: WordmarkLayout = new WordmarkLayout(
-    [["N", 0], ["O", 33.463], ["L", 32.291], ["D", 25.651], ["O", 25.13], ["V", 20.182], ["A", -2.636]], 0, 197.396, 194.141);
+    [
+      new WordmarkLetter("N", 0), new WordmarkLetter("O", 33.463), new WordmarkLetter("L", 32.291), new WordmarkLetter("D", 25.651),
+      new WordmarkLetter("O", 25.13), new WordmarkLetter("V", 20.182), new WordmarkLetter("A", -2.636)],
+    0, 197.396, 194.141);
   private static readonly TEAMRUN: WordmarkLayout = new WordmarkLayout(
-    [["T", 0], ["E", 22.917], ["A", 17.058], ["M", 26.692], ["R", 39.453], ["U", 33.463], ["N", 42.318]], 56.203, 201.396, 252.344);
+    [
+      new WordmarkLetter("T", 0), new WordmarkLetter("E", 22.917), new WordmarkLetter("A", 17.058), new WordmarkLetter("M", 26.692),
+      new WordmarkLetter("R", 39.453), new WordmarkLetter("U", 33.463), new WordmarkLetter("N", 42.318)],
+    56.203, 201.396, 252.344);
   private static readonly COMMITLINE: WordmarkLayout = new WordmarkLayout(
-    [["C", 0], ["O", 25.911], ["M", 31.38], ["M", 38.021], ["I", 41.276], ["T", 24.74], ["L", 22.136], ["I", 26.953], ["N", 43.75], ["E", 42.318]],
+    [
+      new WordmarkLetter("C", 0), new WordmarkLetter("O", 25.911), new WordmarkLetter("M", 31.38), new WordmarkLetter("M", 38.021),
+      new WordmarkLetter("I", 41.276), new WordmarkLetter("T", 24.74), new WordmarkLetter("L", 22.136), new WordmarkLetter("I", 26.953),
+      new WordmarkLetter("N", 43.75), new WordmarkLetter("E", 42.318)],
     56.203, 201.396, 252.344);
   private static readonly COMMANDER: WordmarkLayout = new WordmarkLayout(
-    [["C", 0], ["O", 25.911], ["M", 31.38], ["M", 38.021], ["A", 26.953], ["N", 26.953], ["D", 26.953], ["E", 26.953], ["R", 26.953]],
+    [
+      new WordmarkLetter("C", 0), new WordmarkLetter("O", 25.911), new WordmarkLetter("M", 31.38), new WordmarkLetter("M", 38.021),
+      new WordmarkLetter("A", 26.953), new WordmarkLetter("N", 26.953), new WordmarkLetter("D", 26.953), new WordmarkLetter("E", 26.953),
+      new WordmarkLetter("R", 26.953)],
     56.203, 201.396, 252.344);
   public static readonly capHeight: number = 190.844;
 
