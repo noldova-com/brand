@@ -13,7 +13,7 @@ The MIT License covers only this repository's code, never these marks or the fil
 ## When you do
 
 - Use the files from this repository or from `@noldova/brand`, as they are: no change to their colours, shapes or proportions, no added effects, no cropping.
-- Keep clear space around a logo or an icon of at least a quarter of its width, and show an icon no smaller than 16 px.
+- Keep clear space on every side of a logo of at least the height of its capital letters, such as the "N" of Noldova, and around an icon of at least a quarter of its width; show an icon no smaller than 16 px.
 - Make it plain that your work is yours: nothing may suggest that Noldova made, sponsors or endorses it unless it does.
 
 ## You may not

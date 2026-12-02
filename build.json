@@ -1,0 +1,6 @@
+{
+  "testTimeoutMilliseconds": 30000,
+  "packages": [
+    { "name": "noldova.brand", "post": "src/noldova.brand/scripts/build-assets.ts" }
+  ]
+}

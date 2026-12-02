@@ -3,7 +3,7 @@
 [![Code license: MIT](https://badgen.net/static/code%20license/MIT/blue)](LICENSE)
 
 Noldova's brand assets in one place: the app icon group colours, one source glyph per app, and the Noldova logos.
-Each build turns them into every format the platforms need, PNG sizes, `.ico`, `.icns` and Linux icons, and publishes them as the npm package `@noldova/brand`, which each app pins exactly.
+Each build checks them and turns them into the files the npm package `@noldova/brand` ships, which each app pins exactly: SVG for now, with PNG sizes, `.ico`, `.icns` and Linux icons to come later.
 
 ## Icons
 
@@ -18,6 +18,51 @@ Every app icon is a white glyph on a rounded square in its group's colour, the s
 | Creative | `#c2255c` |
 | Business | `#9c36b5` |
 | Platform | `#495057` |
+
+## Logos
+
+`logos/` holds one SVG source for each logo: the Noldova, TeamRun and Commitline wordmarks; Noldova's one symbol is its icon, `icons/noldova.svg`.
+Each is drawn in one colour, and the build makes a file for dark backgrounds, in white `#ffffff`, and one for light backgrounds, in `#3b3b3b`.
+
+- **Clear space:** keep at least the height of a logo's capital letters, such as the "N" of Noldova, clear on every side of it, as [TRADEMARKS.md](TRADEMARKS.md) says, with no text, edge or other mark inside it.
+- **Minimum size:** show a wordmark at least 16 px tall, the smallest size [TRADEMARKS.md](TRADEMARKS.md) allows an icon.
+- Use the file for the background it sits on, as it is; never recolour, stretch or redraw a logo.
+
+## Package
+
+`@noldova/brand` exports the group colours, each app's icon and each logo; [its README](src/noldova.brand/README.md) shows how an app uses them.
+The icons are TeamRun's, Commitline's, Desktop's, Terminal's and Browser's, and Noldova's own, one SVG source each in [`icons/`](icons), the logos are in [`logos/`](logos), and the colours are written once, in [`group-colours.ts`](src/noldova.brand/src/models/group-colours.ts).
+[documents/ARCHITECTURE.md](documents/ARCHITECTURE.md) says how the package is built from them.
+
+## Build and test
+
+```bash
+npm run build
+```
+
+```bash
+npm test
+```
+
+`npm run build` installs the locked development packages, TypeScript, Node.js's type declarations, the test runner `@noldova/context.testing` and the `pipelines` command of `@noldova/tools.pipelines.github`, when `node_modules` doesn't hold them, without running install scripts; then that command builds, packs and installs the package, as `build.json` lists it, into `_build/` and `_packages/`.
+The package takes its version from `version.json`.
+After the compile, the build checks each source in `icons/` and `logos/` and writes the files the package ships beside its code, one per icon and two per logo; it fails, naming the file and the rule, when either folder holds anything but one source for each app, Noldova's icon and each logo, or when a source breaks a rule `IconBuilder` or `LogoBuilder` checks, among them that it sets colours only by `fill` and `stroke` attributes in double quotes and gives every shape a fill.
+Before the build, `npm run build` type-checks the build script in `src/noldova.brand/scripts/` against the package's code.
+`npm test` compiles and runs the package's tests and fails unless they cover all of its source.
+
+## Checks
+
+Every pull request into `main` must pass its checks before it merges.
+
+| Check | What it verifies |
+|---|---|
+| Check / Linked issue | `.github/workflows/require-linked-issue.yml`, the "PR" workflow: the PR description has a standalone `Issue: #N`, `Issue #N` or closing reference, such as `Closes #N`, that names an issue in this repository. |
+| Build and test / Linux x64, Windows x64, macOS arm64 | `.github/workflows/build-and-test.yml`, the "Build and test" workflow, calls `.github`'s shared `build-and-test.yml`, with one job for each of these targets, and on a push to `main` also for Linux arm64, Windows arm64 and macOS x64; on each: the Node.js and npm versions are the shared settings' ones; every tracked text file uses LF line endings and ends with one newline; `npm run build` builds the package, so each shipped icon and logo is built from its source, each logo's source draws in one colour, each icon's source draws the tile in its app's group colour, and every colour of its glyph keeps at least 3:1 contrast on that tile; `npm test` runs every test with the coverage gate, among them that `icons/` and `logos/` hold one source for each app, Noldova's icon and each logo, and that each icon and logo the installed package ships equals what its source builds; the build and the tests leave every tracked file unchanged; on Linux x64 a second build packs byte-identical archives; and the archives pass the release's check. |
+| Build and test / All targets | Passes only when every target's job passes. |
+
+The coverage gate has no exclusions: every line, branch and function of the package's source is covered.
+`build.json`'s `testTimeoutMilliseconds`, the suite's hang limit, is 30000: a test that reaches it fails, named with what it waited for.
+The slowest test, `IconBuilderTests.shipsEachIconAsItsSourceBuilds`, took 4 to 10 ms on the Linux, Mac and Windows test machines, so the limit is far above three times it.
 
 ## License
 

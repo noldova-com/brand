@@ -1,0 +1,27 @@
+{
+  "name": "@noldova/brand-repository",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": "26.14.0",
+    "npm": "11.21.3"
+  },
+  "scripts": {
+    "build": "(pipelines installed || npm ci --ignore-scripts) && tsc -p src/noldova.brand/scripts && pipelines build",
+    "test": "pipelines test",
+    "test:timing": "pipelines timing"
+  },
+  "devDependencies": {
+    "@noldova/context.collections": "0.0.18",
+    "@noldova/context.core": "0.0.18",
+    "@noldova/context.exceptions": "0.0.18",
+    "@noldova/context.processes": "0.0.18",
+    "@noldova/context.testing": "0.0.18",
+    "@noldova/context.text": "0.0.18",
+    "@noldova/tools.pipelines.github": "0.0.30",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}
