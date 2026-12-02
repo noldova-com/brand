@@ -1,0 +1,30 @@
+{
+  "name": "@noldova/brand",
+  "version": "__VERSION__",
+  "type": "module",
+  "main": "api/index.js",
+  "types": "api/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./api/index.d.ts",
+      "default": "./api/index.js"
+    },
+    "./icons/*": "./icons/*",
+    "./logos/*": "./logos/*"
+  },
+  "sideEffects": false,
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/noldova-com/brand.git",
+    "directory": "src/noldova.brand"
+  },
+  "homepage": "https://github.com/noldova-com/brand#readme",
+  "bugs": {
+    "url": "https://github.com/noldova-com/brand/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

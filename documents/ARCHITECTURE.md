@@ -1,0 +1,49 @@
+# Brand architecture
+
+**Scope:** What the repository holds, how its package is built from the icon sources, and the rules only this repository has, on top of the organization's [standards](https://github.com/noldova-com/.github/blob/main/standards/AGENTS.md)
+
+Noldova's [standards](https://github.com/noldova-com/.github/blob/main/standards/AGENTS.md) apply here in full.
+This document holds only what is this repository's own.
+
+## 1. What it holds
+
+| Path | Holds | License |
+|---|---|---|
+| `icons/` | One SVG source for each app's icon, named after its `App` value, such as `icons/teamrun.svg`, and Noldova's own, `icons/noldova.svg` | Reserved: Noldova's trademarks, as `LICENSE` and `TRADEMARKS.md` say |
+| `logos/` | One SVG source for each logo, named after its `Logo` value, such as `logos/noldova-wordmark.svg` | Reserved, as `icons/` |
+| `src/noldova.brand/` | The `@noldova/brand` package: the apps, the groups, the group colours and the code that checks and builds the icons | MIT |
+| `build.json`, `package.json`, `.github/` | The build and the checks | MIT |
+
+The package ships the icons and logos it builds from `icons/` and `logos/`; every file built from a source is reserved as its source is.
+
+## 2. The package
+
+| Part | Owns |
+|---|---|
+| `enums/app.ts` | `App`, the apps with an icon here, each value its icon's file name |
+| `enums/app-group.ts` | `AppGroup`, the seven groups |
+| `enums/logo.ts` | `Logo`, the logos, each value its source's file name |
+| `enums/background.ts` | `Background`, dark or light, the backgrounds a logo is built for |
+| `models/group-colours.ts` | `GroupColours`, each group's colour, written in this file and nowhere else |
+| `models/app-icons.ts` | `AppIcons`, each app's name, group, colour and built icon's path |
+| `models/noldova-icon.ts` | `NoldovaIcon`, Noldova's own icon: its path, label, white tile, grey edge and the "N"'s colour |
+| `models/logos.ts` | `Logos`, each logo's name, its source's path, each background's ink colour and each built file's path |
+| `services/icon-builder.ts` | `IconBuilder`, which checks one icon's source and returns the icon the package ships |
+| `services/logo-builder.ts` | `LogoBuilder`, which checks one logo's source and returns the file the package ships for a background |
+| `services/svg-text.ts` | `SvgText`, the `fill` and `stroke` values of an SVG's text and its text without the space between tags, which both builders use |
+| `exceptions/brand.exception.ts` | `BrandException`, a source that breaks a rule |
+
+- The package's code imports nothing, not even Node.js, so an app's browser bundle can take the colours and the paths.
+- An icon's source is a 512 by 512 SVG: its `<svg>` tag carries the app's name as `aria-label`; its tile is `<rect width="512" height="512" rx="112" fill="<group colour>"/>`; its glyph is drawn in white, with `stroke-width="32"` and round caps and joins, as the sources here are.
+- `IconBuilder` refuses a source whose `<svg>` tag isn't that one, whose tile isn't in its app's group colour, or whose glyph uses a `fill` or `stroke` that is neither `none` nor a colour with at least 3:1 contrast on the tile, by WCAG's relative luminance.
+- Noldova's icon belongs to no group: its tile is white, `<rect width="512" height="512" rx="112" fill="#ffffff"/>`, with an edge, a `#e0e0e0` stroke on a `<rect>` that the source draws for 512 px, 1 unit wide and inset by half a unit; its glyph is the wordmark's "N" in the logos' on-light `#3b3b3b`, 216 units tall and centred, about as tall as the apps' glyphs. `IconBuilder.buildNoldova` checks it as `build` checks an app's, the glyph's contrast against white included, and redraws the edge for the size it builds, 512 / size units wide and inset by half that, so the edge is one device pixel wide and wholly inside the tile; the build writes `icons/noldova.svg` for 512 px and `icons/noldova-<size>.svg` for 16, 32, 64 and 256 px.
+- A logo's source starts with `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`, holds the name it reads as its `<title>`, and draws in `currentColor` alone; `LogoBuilder` refuses any other, and writes the background's ink, white on dark and `#3b3b3b`, the components' text colour, on light, in place of `currentColor`.
+- A new app gets its `App` value, its name and group in `AppIcons`, and its source in `icons/`, in one change; a group's colour changes only by the Owner's decision.
+
+## 3. The build
+
+- `build.json` lists the one package, with `src/noldova.brand/scripts/build-assets.ts` as its `post` script, which the `pipelines` build runs after the compile, with the package's source and build folders.
+- The script loads the compiled package from the build folder, checks that `icons/` holds exactly one source for each `App` and Noldova's, and `logos/` one for each `Logo`, and writes `IconBuilder`'s result for each icon into the package's `icons/` folder and `LogoBuilder`'s for each logo and background into its `logos/` folder, so the archive holds them.
+- It fails with one line, the rule and the file, and no stack trace, for a source the builder refuses.
+- The built SVG is the source with the space between its tags removed; PNG, `.ico`, `.icns` and Linux icon sizes are not built yet.
+- The tests check that each icon and logo the installed package ships equals what its source builds now, so a source changed after a build, or a shipped file changed by hand, fails them.
