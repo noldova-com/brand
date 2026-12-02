@@ -57,6 +57,10 @@ export class IconBuilder {
     if (!source.startsWith(start))
       throw new BrandException(Resources.formatNotAnIcon(name, start));
 
+    const subject = Resources.formatIconSubject(name);
+    if (SvgText.setsPaintOtherwise(source))
+      throw new BrandException(Resources.formatOtherPaint(subject));
+
     let glyph = source;
     for (const part of tileParts) {
       if (!glyph.includes(part))
@@ -64,6 +68,10 @@ export class IconBuilder {
 
       glyph = glyph.replace(part, "");
     }
+
+    const unfilled = SvgText.unfilledShapes(glyph);
+    if (unfilled.length > 0)
+      throw new BrandException(Resources.formatUnfilledShapes(subject, unfilled.join(Resources.listJoin)));
 
     for (const value of SvgText.colourValues(glyph)) {
       if (value === Resources.noColour)

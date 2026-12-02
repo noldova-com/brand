@@ -267,8 +267,9 @@ export declare class IconBuilder {
    * @param source The source's SVG text: it starts with the `<svg>` tag of a 512 by 512 view box labelled with the app's name, draws the tile as
    * `<rect width="512" height="512" rx="112" fill="<group colour>"/>`, and draws the glyph in colours each at least 3:1 against the tile, or `none`.
    * @returns The built SVG: the source with the space between its tags removed and no space at its ends.
-   * @throws {@link BrandException} synchronously, when the source starts with another tag, lacks the tile in the app's group colour, or its glyph
-   * uses a value that is not `none` nor a lowercase `#rrggbb` colour, or a colour under 3:1 against the tile.
+   * @throws {@link BrandException} synchronously, when the source starts with another tag, sets a colour other than by a `fill` or `stroke` attribute in double quotes (a `style` attribute, a `<style>` element, single quotes,
+   * `color` or `stop-color`), draws a shape with no `fill` on itself or an ancestor, which SVG paints black, lacks the tile in the app's
+   * group colour, or its glyph uses a value that is not `none` nor a lowercase `#rrggbb` colour, or a colour under 3:1 against the tile.
    *
    * @example
    * ```ts
@@ -294,8 +295,9 @@ export declare class IconBuilder {
    * @param size The size the built icon is shown at, in pixels, a whole number from 1; 512 when left out.
    * @returns The built SVG: the source with the space between its tags removed, no space at its ends, and its edge redrawn for the size,
    * 512 / size units wide and inset by half that, so it is 1 device pixel wide and lies wholly inside the tile.
-   * @throws {@link BrandException} synchronously, when the size isn't a whole number from 1, or the source starts with another tag, lacks
-   * the tile or its edge, or its glyph uses a value that is not `none` nor a lowercase `#rrggbb` colour, or a colour under 3:1 against white.
+   * @throws {@link BrandException} synchronously, when the size isn't a whole number from 1, or the source starts with another tag, sets a colour other than by a `fill` or `stroke` attribute in double quotes (a `style` attribute, a `<style>` element, single quotes,
+   * `color` or `stop-color`), draws a shape with no `fill` on itself or an ancestor, which SVG paints black,
+   * lacks the tile or its edge, or its glyph uses a value that is not `none` nor a lowercase `#rrggbb` colour, or a colour under 3:1 against white.
    *
    * @example
    * ```ts
@@ -443,8 +445,9 @@ export declare class LogoBuilder {
    * logo's name as its `<title>`, and draws in `currentColor` alone, every other `fill` and `stroke` being `none`.
    * @returns The built SVG: the source with the space between its tags removed, no space at its ends, and every `currentColor` value
    * replaced by {@link Logos.inkOn} for the background.
-   * @throws {@link BrandException} synchronously, when the source starts with another tag, lacks its title, or uses a `fill` or `stroke`
-   * other than `currentColor` and `none`.
+   * @throws {@link BrandException} synchronously, when the source starts with another tag, sets a colour other than by a `fill` or `stroke` attribute in double quotes (a `style` attribute, a `<style>` element, single quotes,
+   * `color` or `stop-color`), draws a shape with no `fill` on itself or an ancestor, which SVG paints black,
+   * lacks its title, or uses a `fill` or `stroke` other than `currentColor` and `none`.
    *
    * @example
    * ```ts
@@ -459,4 +462,139 @@ export declare class LogoBuilder {
    * ```
    */
   public build(logo: Logo, background: Background, source: string): string;
+}
+
+/**
+ * One file the package ships, built from a source in the repository.
+ */
+export declare class BuiltFile {
+  /**
+   * The built file's path inside this package, such as `"icons/noldova-32.svg"`.
+   */
+  public readonly path: string;
+
+  /**
+   * Makes a built file from its path and the function that builds it.
+   *
+   * @param path The built file's path inside this package.
+   * @param builder Builds the file's text from its source's text, throwing {@link BrandException} when the source breaks a rule.
+   *
+   * @example
+   * ```ts
+   * import { App, BuiltFile, IconBuilder } from "@noldova/brand";
+   *
+   * const file = new BuiltFile("icons/desktop.svg", (source: string) => new IconBuilder().build(App.Desktop, source));
+   * ```
+   */
+  public constructor(path: string, builder: (source: string) => string);
+
+  /**
+   * Builds the file's text.
+   *
+   * @param source The source's SVG text.
+   * @returns The text the package ships at {@link BuiltFile.path}.
+   * @throws {@link BrandException} synchronously, when the builder refuses the source.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { BrandAssets } from "@noldova/brand";
+   *
+   * for (const asset of new BrandAssets().sources()) {
+   *   const source = await readFile(asset.path, "utf8");
+   *   const built = asset.builtFiles.map(t => t.build(source));
+   * }
+   * ```
+   */
+  public build(source: string): string;
+}
+
+/**
+ * One source in the repository, with the files the package ships from it.
+ */
+export declare class AssetSource {
+  /**
+   * The files built from the source.
+   */
+  public readonly builtFiles: readonly BuiltFile[];
+
+  /**
+   * The repository folder that holds the source, `"icons"` or `"logos"`.
+   */
+  public readonly folder: string;
+
+  /**
+   * The source's path from the repository's root, such as `"logos/teamrun-wordmark.svg"`.
+   */
+  public readonly path: string;
+
+  /**
+   * Makes a source from its folder, its path and the files built from it.
+   *
+   * @param folder The repository folder that holds the source.
+   * @param path The source's path from the repository's root.
+   * @param builtFiles The files built from the source.
+   *
+   * @example
+   * ```ts
+   * import { AssetSource, BuiltFile } from "@noldova/brand";
+   *
+   * const source = new AssetSource("icons", "icons/desktop.svg", [new BuiltFile("icons/desktop.svg", (text: string) => text)]);
+   * ```
+   */
+  public constructor(folder: string, path: string, builtFiles: readonly BuiltFile[]);
+}
+
+/**
+ * The plan of the package's build: which folders hold the sources, which sources they hold, and the files each builds; the build script
+ * only reads and writes the files it names.
+ */
+export declare class BrandAssets {
+  /**
+   * Gives the repository folders that hold the sources.
+   *
+   * @returns `["icons", "logos"]`.
+   *
+   * @example
+   * ```ts
+   * import { BrandAssets } from "@noldova/brand";
+   *
+   * const folders = new BrandAssets().folders();
+   * ```
+   */
+  public folders(): string[];
+
+  /**
+   * Gives every source, each app's icon, Noldova's icon and each logo, with the files built from it: one per app icon, Noldova's icon
+   * at 512 px and at each of {@link NoldovaIcon.sizes}, and each logo on each {@link Background}.
+   *
+   * @returns The sources, in the order of {@link App}, then Noldova's icon, then the order of {@link Logo}.
+   *
+   * @example
+   * ```ts
+   * import { BrandAssets } from "@noldova/brand";
+   *
+   * const paths = new BrandAssets().sources().flatMap(t => t.builtFiles.map(f => f.path));
+   * ```
+   */
+  public sources(): AssetSource[];
+
+  /**
+   * Checks that a folder holds exactly the sources {@link BrandAssets.sources} names for it, so no source is missing or left unbuilt.
+   *
+   * @param folder One of {@link BrandAssets.folders}.
+   * @param fileNames The names of the files the folder holds, without the folder.
+   * @throws {@link BrandException} synchronously, when the folder holds a file too many or too few, naming the files it must hold and those it holds.
+   *
+   * @example
+   * ```ts
+   * import { readdir } from "node:fs/promises";
+   *
+   * import { BrandAssets } from "@noldova/brand";
+   *
+   * new BrandAssets().checkFolder("logos", await readdir("logos"));
+   * ```
+   */
+  public checkFolder(folder: string, fileNames: readonly string[]): void;
 }

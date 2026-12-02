@@ -9,7 +9,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
+import { Assert, TestClass, TestData, TestMethod } from "@noldova/context.testing";
 import { App, AppIcons, BrandException, IconBuilder, NoldovaIcon } from "@noldova/brand";
 
 @TestClass
@@ -47,9 +47,12 @@ export class IconBuilderTests {
   }
 
   @TestMethod
-  public async shipsTheNoldovaIconAtEachSizeWithItsWholeEdgeOneDevicePixelInsideTheTile(): Promise<void> {
-    for (const size of [16, 32, 64, 256]) {
-      const shipped = await readFile(fileURLToPath(import.meta.resolve(`@noldova/brand/icons/noldova-${size}.svg`)), "utf8");
+  public async shipsTheNoldovaIconAtEachSizeAsItsSourceBuildsWithItsWholeEdgeOneDevicePixelInsideTheTile(): Promise<void> {
+    const source = await readFile(NoldovaIcon.file, "utf8");
+    for (const size of NoldovaIcon.sizes) {
+      const shipped = await readFile(fileURLToPath(import.meta.resolve(`@noldova/brand/${NoldovaIcon.fileAt(size)}`)), "utf8");
+      Assert.areEqual(new IconBuilder().buildNoldova(source, size), shipped, `${size}`);
+
       const edge = IconBuilderTests.EDGE.exec(shipped);
       Assert.isNotNull(edge, `${size}`);
 
@@ -129,7 +132,7 @@ export class IconBuilderTests {
 
   @TestMethod
   public acceptsADarkGlyphThatKeepsThreeToOneOnItsTile(): void {
-    const source = `${IconBuilderTests.TEAMRUN_START}${IconBuilderTests.TEAMRUN_TILE}<path stroke="#000000" d="M1 2"/></svg>`;
+    const source = `${IconBuilderTests.TEAMRUN_START}${IconBuilderTests.TEAMRUN_TILE}<path fill="none" stroke="#000000" d="M1 2"/></svg>`;
 
     Assert.areEqual(source, new IconBuilder().build(App.TeamRun, source));
   }
@@ -156,6 +159,34 @@ export class IconBuilderTests {
       failure.message);
   }
 
+  @TestData("<path style=\"fill:#000000\" d=\"M1 2\"/>")
+  @TestData("<style>path { fill: #000000; }</style><path fill=\"none\" d=\"M1 2\"/>")
+  @TestData("<path fill='#000000' d=\"M1 2\"/>")
+  @TestData("<path fill = \"#000000\" d=\"M1 2\"/>")
+  @TestData("<path fill=\"none\" color=\"#000000\" d=\"M1 2\"/>")
+  @TestData("<linearGradient><stop stop-color=\"#000000\"/></linearGradient><path fill=\"none\" d=\"M1 2\"/>")
+  @TestMethod
+  public refusesAGlyphThatSetsPaintAnyOtherWay(glyph: string): void {
+    const failure = Assert.throws(
+      () => new IconBuilder().build(App.TeamRun, `${IconBuilderTests.TEAMRUN_START}${IconBuilderTests.TEAMRUN_TILE}${glyph}</svg>`),
+      BrandException);
+
+    Assert.areEqual(
+      "The TeamRun icon's source sets a colour other than by a fill or stroke attribute in double quotes, such as by a style attribute, a <style> element, single quotes, color or stop-color; draw it with those two attributes alone.",
+      failure.message);
+  }
+
+  @TestMethod
+  public refusesAGlyphShapeWithNoFillOnItselfOrAnAncestorWhichSvgPaintsBlack(): void {
+    const failure = Assert.throws(
+      () => new IconBuilder().build(App.Desktop, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Desktop"><rect width="512" height="512" rx="112" fill="#495057"/><g stroke="#ffffff"><path d="M1 2"/><circle r="4"/></g><g fill="none"><path d="M3 4"/></g></svg>`),
+      BrandException);
+
+    Assert.areEqual(
+      "The Desktop icon's source draws <path>, <circle> with no fill on itself or an ancestor, which SVG paints black; give each a fill, or fill=\"none\".",
+      failure.message);
+  }
+
   @TestMethod
   public refusesAGlyphValueThatIsNotAColour(): void {
     const failure = Assert.throws(
@@ -170,7 +201,7 @@ export class IconBuilderTests {
   @TestMethod
   public refusesAGlyphColourUnderThreeToOneOnItsTile(): void {
     const failure = Assert.throws(
-      () => new IconBuilder().build(App.TeamRun, `${IconBuilderTests.TEAMRUN_START}${IconBuilderTests.TEAMRUN_TILE}<g stroke="#ffffff"><path stroke="#4060e0" d="M1 2"/></g></svg>`),
+      () => new IconBuilder().build(App.TeamRun, `${IconBuilderTests.TEAMRUN_START}${IconBuilderTests.TEAMRUN_TILE}<g fill="none" stroke="#ffffff"><path stroke="#4060e0" d="M1 2"/></g></svg>`),
       BrandException);
 
     Assert.areEqual("The TeamRun icon's glyph colour #4060e0 has a contrast of 1.07:1 on its tile #3b5bdb; it must be at least 3:1.", failure.message);

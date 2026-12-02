@@ -30,7 +30,10 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 | `models/logos.ts` | `Logos`, each logo's name, its source's path, each background's ink colour and each built file's path |
 | `services/icon-builder.ts` | `IconBuilder`, which checks one icon's source and returns the icon the package ships |
 | `services/logo-builder.ts` | `LogoBuilder`, which checks one logo's source and returns the file the package ships for a background |
-| `services/svg-text.ts` | `SvgText`, the `fill` and `stroke` values of an SVG's text and its text without the space between tags, which both builders use |
+| `models/built-file.ts` | `BuiltFile`, one file the package ships and the function that builds it from its source |
+| `models/asset-source.ts` | `AssetSource`, one source in `icons/` or `logos/` and the `BuiltFile`s built from it |
+| `services/brand-assets.ts` | `BrandAssets`, the build's plan: the source folders, every `AssetSource`, and the check that a folder holds exactly its sources |
+| `services/svg-text.ts` | `SvgText`, the `fill` and `stroke` values of an SVG's text, whether it sets paint any other way, its shapes with no fill, and its text without the space between tags, which both builders use |
 | `exceptions/brand.exception.ts` | `BrandException`, a source that breaks a rule |
 
 - The package's code imports nothing, not even Node.js, so an app's browser bundle can take the colours and the paths.
@@ -38,12 +41,14 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 - `IconBuilder` refuses a source whose `<svg>` tag isn't that one, whose tile isn't in its app's group colour, or whose glyph uses a `fill` or `stroke` that is neither `none` nor a colour with at least 3:1 contrast on the tile, by WCAG's relative luminance.
 - Noldova's icon belongs to no group: its tile is white, `<rect width="512" height="512" rx="112" fill="#ffffff"/>`, with an edge, a `#e0e0e0` stroke on a `<rect>` that the source draws for 512 px, 1 unit wide and inset by half a unit; its glyph is the wordmark's "N" in the logos' on-light `#3b3b3b`, 216 units tall and centred, about as tall as the apps' glyphs. `IconBuilder.buildNoldova` checks it as `build` checks an app's, the glyph's contrast against white included, and redraws the edge for the size it builds, 512 / size units wide and inset by half that, so the edge is one device pixel wide and wholly inside the tile; the build writes `icons/noldova.svg` for 512 px and `icons/noldova-<size>.svg` for 16, 32, 64 and 256 px.
 - A logo's source starts with `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`, holds the name it reads as its `<title>`, and draws in `currentColor` alone; `LogoBuilder` refuses any other, and writes the background's ink, white on dark and `#3b3b3b`, the components' text colour, on light, in place of `currentColor`.
+- Both builders read paint only from `fill` and `stroke` attributes in double quotes, so they refuse a source that sets a colour any other way, by a `style` attribute, a `<style>` element, single quotes, `color` or `stop-color`, and a source that draws a shape, `<path>`, `<rect>`, `<circle>`, `<ellipse>`, `<polygon>`, `<polyline>` or `<text>`, with no `fill` on itself or an ancestor, which SVG paints black; a stroked shape says `fill="none"`.
 - A new app gets its `App` value, its name and group in `AppIcons`, and its source in `icons/`, in one change; a group's colour changes only by the Owner's decision.
 
 ## 3. The build
 
 - `build.json` lists the one package, with `src/noldova.brand/scripts/build-assets.ts` as its `post` script, which the `pipelines` build runs after the compile, with the package's source and build folders.
-- The script loads the compiled package from the build folder, checks that `icons/` holds exactly one source for each `App` and Noldova's, and `logos/` one for each `Logo`, and writes `IconBuilder`'s result for each icon into the package's `icons/` folder and `LogoBuilder`'s for each logo and background into its `logos/` folder, so the archive holds them.
+- The script loads the compiled package from the build folder and only reads and writes: `BrandAssets.checkFolder` checks that `icons/` holds exactly one source for each `App` and Noldova's, and `logos/` one for each `Logo`, and the script writes each `BuiltFile` of `BrandAssets.sources` into the package's `icons/` or `logos/` folder, so the archive holds them; the package's tests check the same plan.
+- The script is TypeScript, which Node.js runs by stripping its types; `npm run build` type-checks it first with `src/noldova.brand/scripts/tsconfig.json`, against the package's code.
 - It fails with one line, the rule and the file, and no stack trace, for a source the builder refuses.
 - The built SVG is the source with the space between its tags removed; PNG, `.ico`, `.icns` and Linux icon sizes are not built yet.
 - The tests check that each icon and logo the installed package ships equals what its source builds now, so a source changed after a build, or a shipped file changed by hand, fails them.

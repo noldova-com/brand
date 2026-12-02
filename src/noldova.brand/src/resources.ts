@@ -11,10 +11,14 @@ export class Resources {
   public static readonly commitlineName: string = "Commitline";
   public static readonly currentColour: string = "currentColor";
   public static readonly desktopName: string = "Desktop";
+  public static readonly iconsFolder: string = "icons";
+  public static readonly listJoin: string = ", ";
+  public static readonly logosFolder: string = "logos";
   public static readonly noColour: string = "none";
   public static readonly noldovaFileName: string = "noldova";
   public static readonly noldovaName: string = "Noldova";
   public static readonly quote: string = "\"";
+  public static readonly slash: string = "/";
   public static readonly svgViewBoxStart: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"";
   public static readonly tagJoin: string = "><";
   public static readonly teamRunName: string = "TeamRun";
@@ -54,6 +58,34 @@ export class Resources {
 
   public static formatSizedIconFile(file: string, size: number): string {
     return `icons/${file}-${size}.svg`;
+  }
+
+  public static formatFolderFile(folder: string, file: string): string {
+    return `${folder}/${file}`;
+  }
+
+  public static formatFolderFiles(folder: string, expected: string, found: string): string {
+    return `${folder}/ must hold exactly ${expected}, one source for each, but holds ${found}.`;
+  }
+
+  public static formatTag(name: string): string {
+    return `<${name}>`;
+  }
+
+  public static formatIconSubject(name: string): string {
+    return `The ${name} icon`;
+  }
+
+  public static formatLogoSubject(logo: string): string {
+    return `The ${logo} logo`;
+  }
+
+  public static formatOtherPaint(subject: string): string {
+    return `${subject}'s source sets a colour other than by a fill or stroke attribute in double quotes, such as by a style attribute, a <style> element, single quotes, color or stop-color; draw it with those two attributes alone.`;
+  }
+
+  public static formatUnfilledShapes(subject: string, shapes: string): string {
+    return `${subject}'s source draws ${shapes} with no fill on itself or an ancestor, which SVG paints black; give each a fill, or fill="none".`;
   }
 
   public static formatNotAnIcon(name: string, start: string): string {

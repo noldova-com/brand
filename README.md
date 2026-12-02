@@ -46,7 +46,8 @@ npm test
 
 `npm run build` installs the locked development packages, TypeScript, Node.js's type declarations, the test runner `@noldova/context.testing` and the `pipelines` command of `@noldova/tools.pipelines.github`, when `node_modules` doesn't hold them, without running install scripts; then that command builds, packs and installs the package, as `build.json` lists it, into `_build/` and `_packages/`.
 The package takes its version from `version.json`.
-After the compile, the build checks each source in `icons/` and `logos/` and writes the files the package ships beside its code, one per icon and two per logo; it fails, naming the file and the rule, when either folder holds anything but one source for each app, Noldova's icon and each logo, or when a source breaks a rule `IconBuilder` or `LogoBuilder` checks.
+After the compile, the build checks each source in `icons/` and `logos/` and writes the files the package ships beside its code, one per icon and two per logo; it fails, naming the file and the rule, when either folder holds anything but one source for each app, Noldova's icon and each logo, or when a source breaks a rule `IconBuilder` or `LogoBuilder` checks, among them that it sets colours only by `fill` and `stroke` attributes in double quotes and gives every shape a fill.
+Before the build, `npm run build` type-checks the build script in `src/noldova.brand/scripts/` against the package's code.
 `npm test` compiles and runs the package's tests and fails unless they cover all of its source.
 
 ## Checks

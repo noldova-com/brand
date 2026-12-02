@@ -9,7 +9,7 @@
     "npm": "11.21.3"
   },
   "scripts": {
-    "build": "(pipelines installed || npm ci --ignore-scripts) && pipelines build",
+    "build": "(pipelines installed || npm ci --ignore-scripts) && tsc -p src/noldova.brand/scripts && pipelines build",
     "test": "pipelines test",
     "test:timing": "pipelines timing"
   },

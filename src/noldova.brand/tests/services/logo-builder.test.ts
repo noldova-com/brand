@@ -9,7 +9,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
+import { Assert, TestClass, TestData, TestMethod } from "@noldova/context.testing";
 import { Background, BrandException, Logo, LogoBuilder, Logos } from "@noldova/brand";
 
 @TestClass
@@ -73,13 +73,47 @@ export class LogoBuilderTests {
       failure.message);
   }
 
+  @TestData("<path style=\"fill:#000000\" d=\"M1 2\"/>")
+  @TestData("<style>path { fill: #000000; }</style><path fill=\"none\" d=\"M1 2\"/>")
+  @TestData("<path fill='#000000' d=\"M1 2\"/>")
+  @TestData("<path fill = \"#000000\" d=\"M1 2\"/>")
+  @TestData("<path fill=\"none\" color=\"#000000\" d=\"M1 2\"/>")
+  @TestData("<linearGradient><stop stop-color=\"#000000\"/></linearGradient><path fill=\"none\" d=\"M1 2\"/>")
+  @TestMethod
+  public refusesASourceThatSetsPaintAnyOtherWay(shape: string): void {
+    const failure = Assert.throws(
+      () => new LogoBuilder().build(
+        Logo.TeamRunWordmark,
+        Background.Dark,
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="none"><title>TeamRun</title>${shape}</svg>`),
+      BrandException);
+
+    Assert.areEqual(
+      "The teamrun-wordmark logo's source sets a colour other than by a fill or stroke attribute in double quotes, such as by a style attribute, a <style> element, single quotes, color or stop-color; draw it with those two attributes alone.",
+      failure.message);
+  }
+
+  @TestMethod
+  public refusesAShapeWithNoFillOnItselfOrAnAncestorWhichWouldShipBlackOnDark(): void {
+    const failure = Assert.throws(
+      () => new LogoBuilder().build(
+        Logo.CommitlineWordmark,
+        Background.Dark,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><title>Commitline</title><path d=\"M1 2\"/></svg>"),
+      BrandException);
+
+    Assert.areEqual(
+      "The commitline-wordmark logo's source draws <path> with no fill on itself or an ancestor, which SVG paints black; give each a fill, or fill=\"none\".",
+      failure.message);
+  }
+
   @TestMethod
   public refusesASourceDrawnInAColourOfItsOwn(): void {
     const failure = Assert.throws(
       () => new LogoBuilder().build(
         Logo.NoldovaWordmark,
         Background.Dark,
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><title>Noldova</title><path stroke=\"#404040\" d=\"M1 2\"/></svg>"),
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><title>Noldova</title><path fill=\"none\" stroke=\"#404040\" d=\"M1 2\"/></svg>"),
       BrandException);
 
     Assert.areEqual(

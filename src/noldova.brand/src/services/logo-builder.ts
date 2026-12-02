@@ -20,6 +20,14 @@ export class LogoBuilder {
     if (!source.startsWith(Resources.svgViewBoxStart) || !source.includes(title))
       throw new BrandException(Resources.formatNotALogo(logo, Resources.svgViewBoxStart, title));
 
+    const subject = Resources.formatLogoSubject(logo);
+    if (SvgText.setsPaintOtherwise(source))
+      throw new BrandException(Resources.formatOtherPaint(subject));
+
+    const unfilled = SvgText.unfilledShapes(source);
+    if (unfilled.length > 0)
+      throw new BrandException(Resources.formatUnfilledShapes(subject, unfilled.join(Resources.listJoin)));
+
     for (const value of SvgText.colourValues(source))
       if (value !== Resources.noColour && value !== Resources.currentColour)
         throw new BrandException(Resources.formatNotOneColour(logo, value));
