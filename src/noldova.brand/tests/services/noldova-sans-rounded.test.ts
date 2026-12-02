@@ -51,6 +51,15 @@ export class NoldovaSansRoundedTests {
   }
 
   @TestMethod
+  public async closesEachLettersContours(): Promise<void> {
+    const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+
+    for (const letter of font.letters)
+      for (const contour of font.glyphOf(letter).contours)
+        Assert.isTrue(contour.every((segment, index) => segment.end.minus((contour[(index + 1) % contour.length] ?? segment).start).length < 1e-9), letter);
+  }
+
+  @TestMethod
   public async joinsEachLettersSegmentsWithNoDentOrSpike(): Promise<void> {
     const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
 

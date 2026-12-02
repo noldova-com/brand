@@ -9,6 +9,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
 import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, RasterFormat } from "@noldova/brand";
 
@@ -66,7 +67,7 @@ export class BrandAssetsTests {
     for (const asset of new BrandAssets().sources().filter(t => t.rasterFiles.length > 0)) {
       const source = await readFile(asset.path, "utf8");
       const app = Object.values(App).find(t => AppIcons.fileOf(t) === asset.path);
-      const iconAt = (size: number): string => app === undefined ? icons.buildNoldova(source, size) : icons.build(app, source);
+      const iconAt = (size: number): string => Object.isUndefined(app) ? icons.buildNoldova(source, size) : icons.build(app, source);
       for (const file of asset.rasterFiles) {
         const isDock = file.format === RasterFormat.Icns || file.path.includes("-dock-");
         for (const image of file.images)
@@ -177,7 +178,7 @@ export class BrandAssetsTests {
   private static tileOf(path: string): string {
     const app = Object.values(App).find(t => AppIcons.fileOf(t) === path);
 
-    return app === undefined ? NoldovaIcon.tileColour : AppIcons.colourOf(app);
+    return Object.isUndefined(app) ? NoldovaIcon.tileColour : AppIcons.colourOf(app);
   }
 
   private static hex(pixel: readonly number[]): string {

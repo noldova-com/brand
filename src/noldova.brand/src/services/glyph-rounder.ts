@@ -15,8 +15,9 @@ import { LineSegment } from "../models/line-segment.js";
 import { Neighbours } from "../models/neighbours.js";
 import { Point } from "../models/point.js";
 import { RoundedRun } from "../models/rounded-run.js";
-import { RunEnd } from "../models/run-end.js";
+import type { RunEnd } from "../models/run-end.js";
 import type { Segment } from "../models/segment.js";
+import { StraightEdge } from "../models/straight-edge.js";
 import { Tip } from "../models/tip.js";
 
 export class GlyphRounder {
@@ -229,10 +230,12 @@ export class GlyphRounder {
     const count = source.length;
     const turns = [...Neighbours.around(source)].map(t => GlyphRounder.turnOf(t.item.endDirection, t.after.startDirection));
     const isCorner = (joint: number): boolean => turns.some((turn, index) => index === (joint + count) % count && Math.abs(turn) >= GlyphRounder.SMOOTH_TURN);
+    const isTip = (joint: number): boolean => turns.some((turn, index) =>
+      index === (joint + count) % count && Math.abs(turn) > GlyphRounder.QUARTER_TURN && !GlyphRounder.isOuter(turn, counterClockwise));
     const lines = new Map<number, LineSegment>();
     const dropped = new Set<number>();
-    turns.forEach((turn, tip) => {
-      if (Math.abs(turn) <= GlyphRounder.QUARTER_TURN || GlyphRounder.isOuter(turn, counterClockwise))
+    turns.forEach((_, tip) => {
+      if (!isTip(tip))
         return;
 
       let start = tip;
@@ -241,15 +244,13 @@ export class GlyphRounder {
       let end = (tip + 1) % count;
       while (!isCorner(end))
         end = (end + 1) % count;
-      const before = GlyphRounder.cyclicRun(source, start, tip);
-      const after = GlyphRounder.cyclicRun(source, (tip + 1) % count, end);
-      const into = GlyphRounder.straightEdge(before);
-      const onward = GlyphRounder.straightEdge(after);
-      const meets = Object.isUndefined(into) || Object.isUndefined(onward) ? undefined : GlyphRounder.crossing(into[0], onward[1]);
+      const into = isTip(start - 1) ? undefined : GlyphRounder.straightEdge(GlyphRounder.cyclicRun(source, start, tip));
+      const onward = isTip(end) ? undefined : GlyphRounder.straightEdge(GlyphRounder.cyclicRun(source, (tip + 1) % count, end));
+      const meets = Object.isUndefined(into) || Object.isUndefined(onward) ? undefined : GlyphRounder.crossing(into, onward);
       if (!Object.isUndefined(into))
-        GlyphRounder.replaceRun(source, start, tip, new LineSegment(into[0].point, meets ?? into[1].point), lines, dropped);
+        GlyphRounder.replaceRun(source, start, tip, new LineSegment(into.start, meets ?? into.end), lines, dropped);
       if (!Object.isUndefined(onward))
-        GlyphRounder.replaceRun(source, (tip + 1) % count, end, new LineSegment(meets ?? onward[0].point, onward[1].point), lines, dropped);
+        GlyphRounder.replaceRun(source, (tip + 1) % count, end, new LineSegment(meets ?? onward.start, onward.end), lines, dropped);
     });
 
     return source.flatMap((segment, index) => {
@@ -261,10 +262,12 @@ export class GlyphRounder {
     });
   }
 
-  private static crossing(edge: RunEnd, other: RunEnd): Point | undefined {
-    const offAxis = (end: RunEnd): number => Math.min(Math.abs(end.direction.x), Math.abs(end.direction.y));
-    const [base, crossed] = offAxis(edge) <= offAxis(other) ? [edge, other] : [other, edge];
-    return GlyphRounder.meeting(base.point, base.direction, crossed.point, crossed.direction);
+  private static crossing(into: StraightEdge, onward: StraightEdge): Point | undefined {
+    const offAxis = (edge: StraightEdge): number => Math.min(Math.abs(edge.direction.x), Math.abs(edge.direction.y));
+    if (offAxis(into) <= offAxis(onward))
+      return GlyphRounder.meeting(into.start, into.direction, onward.end, onward.direction);
+
+    return GlyphRounder.meeting(onward.end, onward.direction, into.start, into.direction);
   }
 
   private static cyclicRun(source: readonly Segment[], from: number, to: number): Segment[] {
@@ -272,7 +275,7 @@ export class GlyphRounder {
     return Array.from({ length: span + 1 }, (_, step) => source.at((from + step) % source.length)).filter(t => !Object.isUndefined(t));
   }
 
-  private static straightEdge(run: readonly Segment[]): readonly [RunEnd, RunEnd] | undefined {
+  private static straightEdge(run: readonly Segment[]): StraightEdge | undefined {
     const first = run.at(0);
     const last = run.at(-1);
     if (Object.isUndefined(first) || Object.isUndefined(last) || !run.some(t => t instanceof CurveSegment))
@@ -286,7 +289,7 @@ export class GlyphRounder {
       return undefined;
 
     const longest = run.filter(t => t instanceof LineSegment).reduce((best, line) => line.length > best.length ? line : best, new LineSegment(first.start, first.start.plus(along)));
-    return [new RunEnd(first.start, longest.startDirection), new RunEnd(last.end, longest.startDirection)];
+    return new StraightEdge(first.start, last.end, longest.startDirection);
   }
 
   private static replaceRun(source: readonly Segment[], from: number, to: number, line: LineSegment, lines: Map<number, LineSegment>, dropped: Set<number>): void {

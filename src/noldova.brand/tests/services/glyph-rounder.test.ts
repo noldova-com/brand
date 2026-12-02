@@ -150,6 +150,27 @@ export class GlyphRounderTests {
   }
 
   @TestMethod
+  public keepsTheCurvedRunBetweenTwoCountersTipsWithNoCornerBetweenThemAndTheContourClosed(): void {
+    const tips = [new Point(302, 100), new Point(200, 273)];
+    const slit = new Glyph([[
+      new LineSegment(new Point(0, 0), new Point(400, 0)),
+      new LineSegment(new Point(400, 0), new Point(400, 400)),
+      new LineSegment(new Point(400, 400), new Point(300, 400)),
+      new LineSegment(new Point(300, 400), new Point(300, 180)),
+      new CurveSegment(new Point(300, 180), new Point(300, 150), new Point(301, 120), new Point(302, 100)),
+      new CurveSegment(new Point(302, 100), new Point(271, 160), new Point(238, 218), new Point(200, 273)),
+      new LineSegment(new Point(200, 273), new Point(250, 282)),
+      new LineSegment(new Point(250, 282), new Point(250, 400)),
+      new LineSegment(new Point(250, 400), new Point(0, 400)),
+      new LineSegment(new Point(0, 400), new Point(0, 0))]]);
+
+    const rounded = new GlyphRounder(75, 18).round(slit).contours.flat();
+
+    Assert.isTrue(rounded.every((segment, index) => segment.end.minus((rounded[(index + 1) % rounded.length] ?? segment).start).length < 1e-9));
+    Assert.isTrue(rounded.some(t => t instanceof CurveSegment && t.start.minus(tips[0] ?? t.start).length < 1e-9 && t.end.minus(tips[1] ?? t.end).length < 1e-9));
+  }
+
+  @TestMethod
   public keepsAnEdgeThatBowsMuchIntoACountersTipCurved(): void {
     const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(290, 190), new Point(240, 140))).contours.flat();
 
