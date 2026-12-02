@@ -97,7 +97,7 @@ export class GlyphRounder {
     const rounded = [...Neighbours.around(runs)].map(t => GlyphRounder.cornerCuts(t.item, t.after));
     return [...Neighbours.around(rounded)].flatMap(t => [
       ...t.item.run.trimmed(t.before.cutAfter, t.item.cutBefore),
-      ...GlyphRounder.arcs(t.item.run.endAt(t.item.cutBefore), t.after.run.startAt(t.item.cutAfter), t.item.run.corner)]);
+      GlyphRounder.arc(t.item.run.endAt(t.item.cutBefore), t.after.run.startAt(t.item.cutAfter))]);
   }
 
   private static cornerCuts(run: ContourRun, next: ContourRun): RoundedRun {
@@ -142,29 +142,14 @@ export class GlyphRounder {
     return end.point.plus(new Point(-end.direction.y * side, end.direction.x * side).times(radius));
   }
 
-  private static arcs(start: RunEnd, end: RunEnd, corner: Corner): Segment[] {
-    if (!corner.inner || Math.abs(GlyphRounder.turnOf(start.direction, end.direction)) <= GlyphRounder.QUARTER_TURN)
-      return [GlyphRounder.arc(start.point, start.direction, end.point, end.direction)];
-
+  private static arc(start: RunEnd, end: RunEnd): CurveSegment {
     const chord = end.point.minus(start.point);
-    const quadratic = 2 * (start.direction.dot(end.direction) - 1);
-    const linear = -2 * chord.dot(start.direction.plus(end.direction));
-    const constant = chord.dot(chord);
-    const reach = (-linear - Math.sqrt(linear * linear - 4 * quadratic * constant)) / (2 * quadratic);
-    const near = start.point.plus(start.direction.times(reach));
-    const far = end.point.minus(end.direction.times(reach));
-    const middle = near.toward(far, 1 / 2);
-    const along = far.minus(near).unit();
-    return [GlyphRounder.arc(start.point, start.direction, middle, along), GlyphRounder.arc(middle, along, end.point, end.direction)];
-  }
-
-  private static arc(start: Point, incoming: Point, end: Point, outgoing: Point): CurveSegment {
-    const chord = end.minus(start);
-    const atStart = Math.abs(GlyphRounder.turnOf(incoming, chord));
-    const atEnd = Math.abs(GlyphRounder.turnOf(chord, outgoing));
+    const atStart = Math.abs(GlyphRounder.turnOf(start.direction, chord));
+    const atEnd = Math.abs(GlyphRounder.turnOf(chord, end.direction));
     const turn = atStart + atEnd;
     const handle = GlyphRounder.HANDLE * Math.tan(turn / 4) / Math.tan(turn / 2) * chord.length / Math.sin(turn);
-    return new CurveSegment(start, start.plus(incoming.times(handle * Math.sin(atEnd))), end.minus(outgoing.times(handle * Math.sin(atStart))), end);
+    return new CurveSegment(
+      start.point, start.point.plus(start.direction.times(handle * Math.sin(atEnd))), end.point.minus(end.direction.times(handle * Math.sin(atStart))), end.point);
   }
 
   private roundTips(contour: Segment[], counterClockwise: boolean): Map<Point, number> {
@@ -217,6 +202,9 @@ export class GlyphRounder {
       return undefined;
 
     const inner = !GlyphRounder.isOuter(incoming.cross(outgoing), counterClockwise);
+    if (inner && turn > GlyphRounder.QUARTER_TURN)
+      return undefined;
+
     return new Corner(turn, tipRadius ?? (inner ? this.innerRadius : this.outerRadius), inner);
   }
 

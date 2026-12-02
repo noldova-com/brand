@@ -14,11 +14,14 @@ import { BrandException, CurveSegment, Glyph, NoldovaSansRounded } from "@noldov
 @TestClass
 export class NoldovaSansRoundedTests {
   @TestMethod
-  public async roundsEveryInnerCornerOfEachLetterWithTheFullInnerRadius(): Promise<void> {
+  public async roundsEveryInnerCornerOfEachLetterWithTheFullInnerRadiusButKeepsEachCountersTipSharp(): Promise<void> {
     const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+    const tips = new Map([["A", 1], ["M", 3], ["N", 2], ["R", 1], ["V", 1]]);
 
-    for (const letter of font.letters)
+    for (const letter of font.letters) {
       Assert.isTrue(NoldovaSansRoundedTests.tightestInnerBend(font.glyphOf(letter)) > 17.5, letter);
+      Assert.areEqual(tips.get(letter) ?? 0, NoldovaSansRoundedTests.sharpInnerTips(font.glyphOf(letter)), letter);
+    }
   }
 
   @TestMethod
@@ -26,7 +29,7 @@ export class NoldovaSansRoundedTests {
     const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
 
     for (const letter of font.letters)
-      Assert.isTrue(NoldovaSansRoundedTests.largestJointTurn(font.glyphOf(letter)) < 2.5 * Math.PI / 180, letter);
+      Assert.isTrue(NoldovaSansRoundedTests.largestSmoothJointTurn(font.glyphOf(letter)) < 2.5 * Math.PI / 180, letter);
   }
 
   @TestMethod
@@ -126,22 +129,32 @@ export class NoldovaSansRoundedTests {
     };
   }
 
-  private static largestJointTurn(glyph: Glyph): number {
-    let largest = 0;
-    for (const contour of glyph.contours) {
+  private static largestSmoothJointTurn(glyph: Glyph): number {
+    return NoldovaSansRoundedTests.jointTurns(glyph).map(t => Math.abs(t)).filter(t => t <= Math.PI / 2).reduce((largest, t) => Math.max(largest, t), 0);
+  }
+
+  private static sharpInnerTips(glyph: Glyph): number {
+    const area = NoldovaSansRoundedTests.largestArea(glyph);
+    return NoldovaSansRoundedTests.jointTurns(glyph).filter(t => Math.abs(t) > Math.PI / 2 && t > 0 !== area > 0).length;
+  }
+
+  private static jointTurns(glyph: Glyph): number[] {
+    return glyph.contours.flatMap(contour => {
       const drawn = contour.filter(t => t.length > 1e-6);
-      drawn.forEach((segment, index) => {
+      return drawn.map((segment, index) => {
         const incoming = segment.endDirection;
         const outgoing = (drawn[(index + 1) % drawn.length] ?? segment).startDirection;
-        largest = Math.max(largest, Math.abs(Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing))));
+        return Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing));
       });
-    }
+    });
+  }
 
-    return largest;
+  private static largestArea(glyph: Glyph): number {
+    return glyph.contours.map(t => Glyph.areaOf(t)).reduce((largest, t) => Math.abs(t) > Math.abs(largest) ? t : largest, 0);
   }
 
   private static tightestInnerBend(glyph: Glyph): number {
-    const area = glyph.contours.map(t => Glyph.areaOf(t)).reduce((largest, t) => Math.abs(t) > Math.abs(largest) ? t : largest, 0);
+    const area = NoldovaSansRoundedTests.largestArea(glyph);
     let tightest = Number.POSITIVE_INFINITY;
     for (const contour of glyph.contours) {
       const points = contour.filter(t => t.length > 1e-6).flatMap(t => Array.from({ length: 32 }, (_, step) => t.at(step / 32)));
@@ -149,7 +162,7 @@ export class NoldovaSansRoundedTests {
         const incoming = point.minus(points.at(index - 1) ?? point);
         const outgoing = (points[(index + 1) % points.length] ?? point).minus(point);
         const turn = Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing));
-        if (incoming.length > 1e-9 && outgoing.length > 1e-9 && turn !== 0 && turn > 0 !== area > 0)
+        if (incoming.length > 1e-9 && outgoing.length > 1e-9 && turn !== 0 && Math.abs(turn) <= Math.PI / 2 && turn > 0 !== area > 0)
           tightest = Math.min(tightest, (incoming.length + outgoing.length) / 2 / Math.abs(turn));
       });
     }

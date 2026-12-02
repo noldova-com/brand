@@ -113,21 +113,30 @@ export class GlyphRounderTests {
   }
 
   @TestMethod
-  public cutsPastAShortSegmentSoAnInnerTipGetsTheFullInnerRadius(): void {
+  public keepsACountersTipSharp(): void {
     const notched = GlyphRounderTests.polygon([
       [0, 0], [400, 0], [400, 400], [300.9, 400], [202.62, 130], [200, 100], [197.38, 130], [99.1, 400], [0, 400]]);
 
-    const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(notched));
+    const rounded = new GlyphRounder(75, 18).round(notched).contours.flat();
+
+    Assert.isTrue(rounded.some(t => t.end.x === 200 && t.end.y === 100));
+    Assert.isTrue(rounded.some(t => t.start.x === 200 && t.start.y === 100));
+  }
+
+  @TestMethod
+  public cutsPastAShortSegmentSoAnInnerCornerGetsTheFullInnerRadius(): void {
+    const stepped = GlyphRounderTests.polygon([[0, 0], [300, 0], [300, 100], [110, 100], [100, 103], [100, 300], [0, 300]]);
+
+    const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(stepped));
 
     Assert.isTrue(tightest > 17.5 && tightest < 18.5, `${tightest}`);
   }
 
   @TestMethod
-  public roundsAnInnerTipTooNarrowForTheFullRadiusAsFarAsHalfItsRuns(): void {
-    const notched = GlyphRounderTests.polygon([
-      [0, 0], [400, 0], [400, 400], [300, 400], [215, 250], [204, 130], [200, 100], [196, 130], [185, 250], [100, 400], [0, 400]]);
+  public roundsAnInnerCornerTooShortForTheFullRadiusAsFarAsHalfItsRuns(): void {
+    const stepped = GlyphRounderTests.polygon([[0, 0], [300, 0], [300, 100], [110, 100], [100, 103], [100, 123], [0, 123]]);
 
-    const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(notched));
+    const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(stepped));
 
     Assert.isTrue(tightest > 5 && tightest < 17.5, `${tightest}`);
   }
