@@ -14,7 +14,7 @@ export class IndexTests {
   @TestMethod
   public exportsTheColoursTheIconsTheLogosTheirBuildersAndTheWordmarksTypeface(): void {
     Assert.areEqual(
-      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "Glyph", "GlyphRounder", "GroupColours", "IconBuilder", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "Point", "Segment", "SplitSegment", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
+      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "DockIcon", "Glyph", "GlyphRounder", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "PngFile", "Point", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage", "Segment", "SplitSegment", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
       JSON.stringify(Object.keys(api).sort()));
   }
 }
