@@ -124,6 +124,21 @@ export class GlyphRounderTests {
   }
 
   @TestMethod
+  public runsAnEdgeThatBowsLittleIntoACountersTipAsOneLine(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(206, 160), new Point(202, 125))).contours.flat();
+
+    Assert.isTrue(rounded.some(t => t instanceof LineSegment && t.end.x === 200 && t.end.y === 100 && Math.abs(t.endDirection.cross(new Point(-100, -300).unit())) < 1e-9));
+    Assert.isFalse(rounded.some(t => t instanceof CurveSegment && t.end.x === 200 && t.end.y === 100));
+  }
+
+  @TestMethod
+  public keepsAnEdgeThatBowsMuchIntoACountersTipCurved(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(290, 190), new Point(240, 140))).contours.flat();
+
+    Assert.isTrue(rounded.some(t => t instanceof CurveSegment && t.end.x === 200 && t.end.y === 100));
+  }
+
+  @TestMethod
   public cutsPastAShortSegmentSoAnInnerCornerGetsTheFullInnerRadius(): void {
     const stepped = GlyphRounderTests.polygon([[0, 0], [300, 0], [300, 100], [110, 100], [100, 103], [100, 300], [0, 300]]);
 
@@ -139,6 +154,17 @@ export class GlyphRounderTests {
     const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(stepped));
 
     Assert.isTrue(tightest > 5 && tightest < 17.5, `${tightest}`);
+  }
+
+  private static notchWithCurve(control1: Point, control2: Point): Glyph {
+    const points = [new Point(0, 0), new Point(400, 0), new Point(400, 400), new Point(300, 400), new Point(210, 200)];
+    const lines = points.map((point, index) => new LineSegment(point, points[index + 1] ?? point)).slice(0, -1);
+    const tip = new Point(200, 100);
+    const rest = [tip, new Point(100, 400), new Point(0, 400), new Point(0, 0)];
+    return new Glyph([[
+      ...lines,
+      new CurveSegment(new Point(210, 200), control1, control2, tip),
+      ...rest.slice(0, -1).map((point, index) => new LineSegment(point, rest[index + 1] ?? point))]]);
   }
 
   private static polygon(corners: readonly (readonly number[])[]): Glyph {

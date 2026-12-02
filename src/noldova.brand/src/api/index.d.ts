@@ -1176,7 +1176,9 @@ export declare class Glyph {
  * - A line no longer than three outer radii between two outer corners, such as the flat foot of a "V", becomes one tip where its
  *   neighbours meet, when they turn by at least 100 degrees, meet outside the glyph, and the circle touching both at the line's
  *   depth is no wider than two outer radii.
- * - An inner corner that turns by more than 90 degrees, a counter's tip such as the two inside an "N", stays sharp.
+ * - An inner corner that turns by more than 90 degrees, a counter's tip such as the two inside an "N", stays sharp, and each
+ *   edge running into it from the corner before, when it bows by no more than 30 units, as a stem's taper does, becomes one
+ *   straight line; an edge that bows more, such as the bowl of an "R", keeps its curve.
  * - Every other corner that turns by 20 degrees or more becomes a circular arc: an outer corner of `outerRadius`, an inner one of
  *   `innerRadius`, a tip of the radius that reaches its line's depth, each made smaller when its segments are too short for it. So a
  *   stem's square end becomes a half circle. Each arc leaves and meets its segments along their own directions where they are cut,

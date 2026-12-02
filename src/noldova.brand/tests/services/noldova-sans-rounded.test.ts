@@ -9,7 +9,8 @@
 import { readFile } from "node:fs/promises";
 
 import { Assert, TestClass, TestData, TestMethod } from "@noldova/context.testing";
-import { BrandException, CurveSegment, Glyph, NoldovaSansRounded } from "@noldova/brand";
+import { BrandException, CurveSegment, Glyph, LineSegment, NoldovaSansRounded } from "@noldova/brand";
+import type { Segment } from "@noldova/brand";
 
 @TestClass
 export class NoldovaSansRoundedTests {
@@ -20,7 +21,18 @@ export class NoldovaSansRoundedTests {
 
     for (const letter of font.letters) {
       Assert.isTrue(NoldovaSansRoundedTests.tightestInnerBend(font.glyphOf(letter)) > 17.5, letter);
-      Assert.areEqual(tips.get(letter) ?? 0, NoldovaSansRoundedTests.sharpInnerTips(font.glyphOf(letter)), letter);
+      Assert.areEqual(tips.get(letter) ?? 0, NoldovaSansRoundedTests.sharpInnerTips(font.glyphOf(letter)).length, letter);
+    }
+  }
+
+  @TestMethod
+  public async runsEachStraightEdgeIntoACountersTipAsOneLineButTheRsBowl(): Promise<void> {
+    const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+    const lines = new Map([["A", 2], ["M", 6], ["N", 4], ["R", 1], ["V", 2]]);
+
+    for (const letter of font.letters) {
+      const edges = NoldovaSansRoundedTests.sharpInnerTips(font.glyphOf(letter)).flat();
+      Assert.areEqual(lines.get(letter) ?? 0, edges.filter(t => t instanceof LineSegment).length, letter);
     }
   }
 
@@ -133,9 +145,16 @@ export class NoldovaSansRoundedTests {
     return NoldovaSansRoundedTests.jointTurns(glyph).map(t => Math.abs(t)).filter(t => t <= Math.PI / 2).reduce((largest, t) => Math.max(largest, t), 0);
   }
 
-  private static sharpInnerTips(glyph: Glyph): number {
+  private static sharpInnerTips(glyph: Glyph): Segment[][] {
     const area = NoldovaSansRoundedTests.largestArea(glyph);
-    return NoldovaSansRoundedTests.jointTurns(glyph).filter(t => Math.abs(t) > Math.PI / 2 && t > 0 !== area > 0).length;
+    return glyph.contours.flatMap(contour => {
+      const drawn = contour.filter(t => t.length > 1e-6);
+      return drawn.flatMap((segment, index) => {
+        const after = drawn[(index + 1) % drawn.length] ?? segment;
+        const turn = Math.atan2(segment.endDirection.cross(after.startDirection), segment.endDirection.dot(after.startDirection));
+        return Math.abs(turn) > Math.PI / 2 && turn > 0 !== area > 0 ? [[segment, after]] : [];
+      });
+    });
   }
 
   private static jointTurns(glyph: Glyph): number[] {

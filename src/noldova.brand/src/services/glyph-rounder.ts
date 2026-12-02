@@ -28,6 +28,8 @@ export class GlyphRounder {
   private static readonly QUARTER_TURN: number = Math.PI / 2;
   private static readonly SMOOTH_TURN: number = 20 * GlyphRounder.DEGREE;
   private static readonly SOLVE_STEPS: number = 40;
+  private static readonly STRAIGHT_BOW: number = 30;
+  private static readonly STRAIGHT_SAMPLES: number = 8;
   private static readonly TIP_EDGE: number = 3;
   private static readonly TIP_RADIUS: number = 2;
   private static readonly TIP_TURN: number = 100 * GlyphRounder.DEGREE;
@@ -71,7 +73,7 @@ export class GlyphRounder {
   }
 
   private roundContour(source: readonly Segment[], counterClockwise: boolean): Segment[] {
-    const contour = [...source];
+    const contour = GlyphRounder.straightenCounterTips(source, counterClockwise);
     const tipRadii = this.roundTips(contour, counterClockwise);
     const corners = [...Neighbours.around(contour)].map(t => this.cornerAfter(t.item, t.after, counterClockwise, tipRadii.get(t.item.end)));
     if (corners.every(t => Object.isUndefined(t)))
@@ -221,6 +223,58 @@ export class GlyphRounder {
       return undefined;
 
     return point.plus(direction.times(other.minus(point).cross(otherDirection) / denominator));
+  }
+
+  private static straightenCounterTips(source: readonly Segment[], counterClockwise: boolean): Segment[] {
+    const count = source.length;
+    const turns = [...Neighbours.around(source)].map(t => GlyphRounder.turnOf(t.item.endDirection, t.after.startDirection));
+    const isCorner = (joint: number): boolean => turns.some((turn, index) => index === (joint + count) % count && Math.abs(turn) >= GlyphRounder.SMOOTH_TURN);
+    const lines = new Map<number, LineSegment>();
+    const dropped = new Set<number>();
+    turns.forEach((turn, tip) => {
+      if (Math.abs(turn) <= GlyphRounder.QUARTER_TURN || GlyphRounder.isOuter(turn, counterClockwise))
+        return;
+
+      let start = tip;
+      while (!isCorner(start - 1))
+        start = (start - 1 + count) % count;
+      let end = (tip + 1) % count;
+      while (!isCorner(end))
+        end = (end + 1) % count;
+      GlyphRounder.straighten(source, start, tip, lines, dropped);
+      GlyphRounder.straighten(source, (tip + 1) % count, end, lines, dropped);
+    });
+
+    return source.flatMap((segment, index) => {
+      const line = lines.get(index);
+      if (!Object.isUndefined(line))
+        return [line];
+
+      return dropped.has(index) ? [] : [segment];
+    });
+  }
+
+  private static straighten(source: readonly Segment[], from: number, to: number, lines: Map<number, LineSegment>, dropped: Set<number>): void {
+    const span = (to - from + source.length) % source.length;
+    const offsetOf = (index: number): number => (index - from + source.length) % source.length;
+    const run = source.filter((_, index) => offsetOf(index) <= span);
+    const first = source.at(from);
+    const last = source.at(to);
+    if (Object.isUndefined(first) || Object.isUndefined(last) || !run.some(t => t instanceof CurveSegment))
+      return;
+
+    const along = last.end.minus(first.start).unit();
+    const shares = Array.from({ length: GlyphRounder.STRAIGHT_SAMPLES + 1 }, (_, step) => step / GlyphRounder.STRAIGHT_SAMPLES);
+    const bow = run.reduce((largest, segment) =>
+      shares.reduce((most, share) => Math.max(most, Math.abs(along.cross(segment.at(share).minus(first.start)))), largest), 0);
+    if (bow > GlyphRounder.STRAIGHT_BOW)
+      return;
+
+    lines.set(from, new LineSegment(first.start, last.end));
+    source.forEach((_, index) => {
+      if (offsetOf(index) > 0 && offsetOf(index) <= span)
+        dropped.add(index);
+    });
   }
 
   private static turnOf(incoming: Point, outgoing: Point): number {
