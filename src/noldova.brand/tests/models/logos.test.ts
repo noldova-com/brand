@@ -16,6 +16,7 @@ export class LogosTests {
     Assert.areEqual("Noldova", Logos.nameOf(Logo.NoldovaWordmark));
     Assert.areEqual("TeamRun", Logos.nameOf(Logo.TeamRunWordmark));
     Assert.areEqual("Commitline", Logos.nameOf(Logo.CommitlineWordmark));
+    Assert.areEqual("Commander", Logos.nameOf(Logo.CommanderWordmark));
   }
 
   @TestMethod

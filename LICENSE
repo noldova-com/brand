@@ -1,4 +1,6 @@
-The MIT License below covers the code in this repository: every file except those in the `icons/` and `logos/` folders.
+The MIT License below covers the code in this repository: every file except those in the `icons/`, `logos/` and `fonts/` folders.
+
+The files in `fonts/` are the source of Noldova Sans Rounded, derived from Inter, and are licensed under the SIL Open Font License, Version 1.1, which `fonts/noldova-sans-rounded/OFL.txt` holds with their copyright notices.
 
 The files in `icons/` and `logos/`, and every file built from them, show the trademarks of Noldova.
 Copyright (c) Noldova. All rights reserved.

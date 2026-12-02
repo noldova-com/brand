@@ -12,9 +12,9 @@ import * as api from "@noldova/brand";
 @TestClass
 export class IndexTests {
   @TestMethod
-  public exportsTheColoursTheIconsTheLogosAndTheirBuilders(): void {
+  public exportsTheColoursTheIconsTheLogosTheirBuildersAndTheWordmarksTypeface(): void {
     Assert.areEqual(
-      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "DockIcon", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "PngFile", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage"]),
+      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "DockIcon", "Glyph", "GlyphRounder", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "PngFile", "Point", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage", "Segment", "SplitSegment", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
       JSON.stringify(Object.keys(api).sort()));
   }
 }

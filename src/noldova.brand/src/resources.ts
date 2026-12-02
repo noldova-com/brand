@@ -8,24 +8,31 @@
 
 export class Resources {
   public static readonly browserName: string = "Browser";
+  public static readonly closePath: string = "Z";
   public static readonly commanderName: string = "Commander";
   public static readonly commitlineName: string = "Commitline";
   public static readonly currentColour: string = "currentColor";
   public static readonly desktopName: string = "Desktop";
+  public static readonly emptyText: string = "";
+  public static readonly fontSource: string = "fonts/noldova-sans-rounded/glyphs.json";
   public static readonly iconsFolder: string = "icons";
   public static readonly listJoin: string = ", ";
   public static readonly logosFolder: string = "logos";
   public static readonly noColour: string = "none";
+  public static readonly noldovaIconLetter: string = "N";
   public static readonly noldovaFileName: string = "noldova";
   public static readonly noldovaName: string = "Noldova";
   public static readonly quote: string = "\"";
   public static readonly slash: string = "/";
+  public static readonly space: string = " ";
   public static readonly svgEnd: string = "</svg>";
   public static readonly svgViewBoxStart: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"";
   public static readonly tagJoin: string = "><";
   public static readonly tagEnd: string = ">";
   public static readonly teamRunName: string = "TeamRun";
   public static readonly terminalName: string = "Terminal";
+  public static readonly turnedFromLetter: string = "V";
+  public static readonly turnedLetter: string = "A";
 
   public static formatIconFile(file: string): string {
     return `icons/${file}.svg`;
@@ -160,5 +167,45 @@ export class Resources {
 
   public static formatLowContrast(name: string, glyph: string, tile: string, contrast: string): string {
     return `The ${name} icon's glyph colour ${glyph} has a contrast of ${contrast}:1 on its tile ${tile}; it must be at least 3:1.`;
+  }
+
+  public static formatPoint(x: string, y: string): string {
+    return `${x} ${y}`;
+  }
+
+  public static formatMove(point: string): string {
+    return `M${point}`;
+  }
+
+  public static formatLine(point: string): string {
+    return `L${point}`;
+  }
+
+  public static formatCurve(control1: string, control2: string, point: string): string {
+    return `C${control1} ${control2} ${point}`;
+  }
+
+  public static formatWordmark(viewBox: string, name: string, path: string): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="${name}"><title>${name}</title><path fill="currentColor" d="${path}"/></svg>\n`;
+  }
+
+  public static formatGlyphPath(colour: string, path: string): string {
+    return `<path fill="${colour}" d="${path}"/>`;
+  }
+
+  public static formatNoldovaIcon(start: string, tile: string, edge: string, glyph: string): string {
+    return `${start}\n  ${tile}\n  ${edge}\n  ${glyph}\n</svg>\n`;
+  }
+
+  public static formatNotAFontSource(path: string): string {
+    return `${path} must be a JSON object with capHeight, a number, and glyphs, each letter's contours.`;
+  }
+
+  public static formatNotAGlyph(letter: string): string {
+    return `The glyph of "${letter}" must be a list of contours, each a list of points that starts with [x, y] and goes on with [x, y] for a line or [x1, y1, x2, y2, x, y] for a curve.`;
+  }
+
+  public static formatNoGlyph(letter: string, letters: string): string {
+    return `Noldova Sans Rounded has no "${letter}"; it draws ${letters}.`;
   }
 }

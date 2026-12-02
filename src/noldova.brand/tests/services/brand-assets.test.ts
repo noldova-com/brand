@@ -9,6 +9,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
 import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, RasterFormat } from "@noldova/brand";
 
@@ -38,7 +39,8 @@ export class BrandAssetsTests {
         "icons icons/noldova.svg: icons/noldova.svg icons/noldova-16.svg icons/noldova-32.svg icons/noldova-64.svg icons/noldova-256.svg",
         "logos logos/noldova-wordmark.svg: logos/noldova-wordmark-on-dark.svg logos/noldova-wordmark-on-light.svg",
         "logos logos/teamrun-wordmark.svg: logos/teamrun-wordmark-on-dark.svg logos/teamrun-wordmark-on-light.svg",
-        "logos logos/commitline-wordmark.svg: logos/commitline-wordmark-on-dark.svg logos/commitline-wordmark-on-light.svg"
+        "logos logos/commitline-wordmark.svg: logos/commitline-wordmark-on-dark.svg logos/commitline-wordmark-on-light.svg",
+        "logos logos/commander-wordmark.svg: logos/commander-wordmark-on-dark.svg logos/commander-wordmark-on-light.svg"
       ]),
       JSON.stringify(listed));
   }
@@ -65,7 +67,7 @@ export class BrandAssetsTests {
     for (const asset of new BrandAssets().sources().filter(t => t.rasterFiles.length > 0)) {
       const source = await readFile(asset.path, "utf8");
       const app = Object.values(App).find(t => AppIcons.fileOf(t) === asset.path);
-      const iconAt = (size: number): string => app === undefined ? icons.buildNoldova(source, size) : icons.build(app, source);
+      const iconAt = (size: number): string => Object.isUndefined(app) ? icons.buildNoldova(source, size) : icons.build(app, source);
       for (const file of asset.rasterFiles) {
         const isDock = file.format === RasterFormat.Icns || file.path.includes("-dock-");
         for (const image of file.images)
@@ -144,17 +146,17 @@ export class BrandAssetsTests {
   public refusesAFolderWithAFileTooManyOrTooFew(): void {
     const assets = new BrandAssets();
     const extra = Assert.throws(
-      () => assets.checkFolder("logos", ["commitline-wordmark.svg", "noldova-wordmark.svg", "teamrun-wordmark.svg", "other.svg"]),
+      () => assets.checkFolder("logos", ["commander-wordmark.svg", "commitline-wordmark.svg", "noldova-wordmark.svg", "teamrun-wordmark.svg", "other.svg"]),
       BrandException);
     const missing = Assert.throws(() => assets.checkFolder("logos", ["noldova-wordmark.svg", "teamrun-wordmark.svg"]), BrandException);
 
     Assert.areEqual(
-      "logos/ must hold exactly logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, one source for each, "
-        + "but holds logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/other.svg, logos/teamrun-wordmark.svg.",
+      "logos/ must hold exactly logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, "
+        + "one source for each, but holds logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/other.svg, logos/teamrun-wordmark.svg.",
       extra.message);
     Assert.areEqual(
-      "logos/ must hold exactly logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, one source for each, "
-        + "but holds logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg.",
+      "logos/ must hold exactly logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, "
+        + "one source for each, but holds logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg.",
       missing.message);
   }
 
@@ -176,7 +178,7 @@ export class BrandAssetsTests {
   private static tileOf(path: string): string {
     const app = Object.values(App).find(t => AppIcons.fileOf(t) === path);
 
-    return app === undefined ? NoldovaIcon.tileColour : AppIcons.colourOf(app);
+    return Object.isUndefined(app) ? NoldovaIcon.tileColour : AppIcons.colourOf(app);
   }
 
   private static hex(pixel: readonly number[]): string {

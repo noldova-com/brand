@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
 import { RasterFormat } from "../enums/raster-format.js";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { Resources } from "../resources.js";
@@ -17,7 +18,7 @@ export class PngFile extends RasterFile {
 
   protected contain(rendered: readonly RenderedImage[]): Uint8Array {
     const [image] = rendered;
-    if (image === undefined || rendered.length !== 1)
+    if (Object.isUndefined(image) || rendered.length !== 1)
       throw new BrandException(Resources.formatNotOnePng(this.path, String(rendered.length)));
 
     return image.png;

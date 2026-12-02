@@ -19,6 +19,8 @@ export class Logos {
         return Resources.teamRunName;
       case Logo.CommitlineWordmark:
         return Resources.commitlineName;
+      case Logo.CommanderWordmark:
+        return Resources.commanderName;
     }
   }
 

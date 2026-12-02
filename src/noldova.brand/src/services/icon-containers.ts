@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { IcnsChunk } from "../models/icns-chunk.js";
 import { RenderedImage } from "../models/rendered-image.js";
@@ -60,7 +61,7 @@ export class IconContainers {
     const chunks: IcnsChunk[] = [];
     for (const image of images) {
       const types = IconContainers.ICNS_TYPES.get(image.size);
-      if (types === undefined)
+      if (Object.isUndefined(types))
         throw new BrandException(Resources.formatNotAnIcnsSize(String(image.size), [...IconContainers.ICNS_TYPES.keys()].join(Resources.listJoin)));
 
       for (const type of types)

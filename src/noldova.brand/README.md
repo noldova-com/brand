@@ -1,6 +1,6 @@
 # @noldova/brand
 
-Noldova's app icons, the colours of the app groups, and the Noldova, TeamRun and Commitline logos.
+Noldova's app icons, the colours of the app groups, and the Noldova, TeamRun, Commitline and Commander logos.
 
 ## Install
 
@@ -93,6 +93,7 @@ The package holds each logo twice, for a dark and for a light background, at `@n
 | `Logo.NoldovaWordmark` | `logos/noldova-wordmark-on-dark.svg` | `logos/noldova-wordmark-on-light.svg` |
 | `Logo.TeamRunWordmark` | `logos/teamrun-wordmark-on-dark.svg` | `logos/teamrun-wordmark-on-light.svg` |
 | `Logo.CommitlineWordmark` | `logos/commitline-wordmark-on-dark.svg` | `logos/commitline-wordmark-on-light.svg` |
+| `Logo.CommanderWordmark` | `logos/commander-wordmark-on-dark.svg` | `logos/commander-wordmark-on-light.svg` |
 
 ```ts
 import { Background, Logo, Logos } from "@noldova/brand";
@@ -102,6 +103,7 @@ const url = import.meta.resolve(`@noldova/brand/${Logos.fileOf(Logo.TeamRunWordm
 
 Show a logo with clear space of at least the height of its capital letters on every side, and at least 16 px tall; the repository's README and `TRADEMARKS.md` say the rest.
 `LogoBuilder` builds the files from the repository's one source per logo, and an app never needs it.
+The wordmarks are set in Noldova Sans Rounded by `WordmarkSetter`, with `NoldovaSansRounded` and `GlyphRounder`, which the repository's build uses and an app never needs.
 
 ## License
 

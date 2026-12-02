@@ -20,7 +20,6 @@ export class IconBuilder {
   private static readonly CHANNEL_MAXIMUM: number = 255;
   private static readonly CONTRAST_DIGITS: number = 2;
   private static readonly CONTRAST_OFFSET: number = 0.05;
-  private static readonly EDGE_DIGITS: number = 3;
   private static readonly GAMMA: number = 2.4;
   private static readonly GAMMA_OFFSET: number = 0.055;
   private static readonly GAMMA_SCALE: number = 1.055;
@@ -33,8 +32,6 @@ export class IconBuilder {
   private static readonly MINIMUM_CONTRAST: number = 3;
   private static readonly RED_START: number = 1;
   private static readonly RED_WEIGHT: number = 0.2126;
-  private static readonly TILE_RADIUS: number = 112;
-  private static readonly VIEW_BOX_SIZE: number = 512;
 
   public build(app: App, source: string): string {
     const colour = AppIcons.colourOf(app);
@@ -42,14 +39,14 @@ export class IconBuilder {
     return IconBuilder.buildIcon(AppIcons.nameOf(app), colour, [Resources.formatTile(colour)], source);
   }
 
-  public buildNoldova(source: string, size: number = IconBuilder.VIEW_BOX_SIZE): string {
+  public buildNoldova(source: string, size: number = NoldovaIcon.sourceSize): string {
     if (!Number.isInteger(size) || size < 1)
       throw new BrandException(Resources.formatNotASize(String(size)));
 
-    const sourceEdge = IconBuilder.edge(IconBuilder.VIEW_BOX_SIZE);
+    const sourceEdge = NoldovaIcon.edgeAt(NoldovaIcon.sourceSize);
     const built = IconBuilder.buildIcon(NoldovaIcon.label, NoldovaIcon.tileColour, [Resources.formatTile(NoldovaIcon.tileColour), sourceEdge], source);
 
-    return built.replace(sourceEdge, IconBuilder.edge(size));
+    return built.replace(sourceEdge, NoldovaIcon.edgeAt(size));
   }
 
   private static buildIcon(name: string, colour: string, tileParts: readonly string[], source: string): string {
@@ -86,22 +83,6 @@ export class IconBuilder {
     }
 
     return SvgText.minify(source);
-  }
-
-  private static edge(size: number): string {
-    const width = IconBuilder.VIEW_BOX_SIZE / size;
-    const inset = width / 2;
-
-    return Resources.formatEdge(
-      NoldovaIcon.edgeColour,
-      IconBuilder.formatNumber(inset),
-      IconBuilder.formatNumber(IconBuilder.VIEW_BOX_SIZE - width),
-      IconBuilder.formatNumber(IconBuilder.TILE_RADIUS - inset),
-      IconBuilder.formatNumber(width));
-  }
-
-  private static formatNumber(value: number): string {
-    return String(Number(value.toFixed(IconBuilder.EDGE_DIGITS)));
   }
 
   private static contrast(first: string, second: string): number {

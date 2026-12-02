@@ -11,7 +11,8 @@
   "scripts": {
     "build": "(pipelines installed || npm ci --ignore-scripts) && tsc -p src/noldova.brand/scripts && node node_modules/playwright/cli.js install --only-shell chromium && pipelines build",
     "test": "pipelines test",
-    "test:timing": "pipelines timing"
+    "test:timing": "pipelines timing",
+    "wordmarks": "node src/noldova.brand/scripts/build-wordmarks.ts _build/packages/noldova.brand"
   },
   "devDependencies": {
     "@noldova/context.collections": "0.0.18",
