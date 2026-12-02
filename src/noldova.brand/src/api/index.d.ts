@@ -24,6 +24,7 @@ export declare enum App {
   Commitline = "commitline",
   Desktop = "desktop",
   Terminal = "terminal",
+  Commander = "commander",
   Browser = "browser"
 }
 
@@ -525,6 +526,11 @@ export declare class AssetSource {
   public readonly folder: string;
 
   /**
+   * The PNG, ICO and ICNS files rendered from the source: an icon's; none for a logo.
+   */
+  public readonly rasterFiles: readonly RasterFile[];
+
+  /**
    * The source's path from the repository's root, such as `"logos/teamrun-wordmark.svg"`.
    */
   public readonly path: string;
@@ -535,6 +541,7 @@ export declare class AssetSource {
    * @param folder The repository folder that holds the source.
    * @param path The source's path from the repository's root.
    * @param builtFiles The files built from the source.
+   * @param rasterFiles The PNG, ICO and ICNS files rendered from the source; none when left out.
    *
    * @example
    * ```ts
@@ -543,7 +550,7 @@ export declare class AssetSource {
    * const source = new AssetSource("icons", "icons/desktop.svg", [new BuiltFile("icons/desktop.svg", (text: string) => text)]);
    * ```
    */
-  public constructor(folder: string, path: string, builtFiles: readonly BuiltFile[]);
+  public constructor(folder: string, path: string, builtFiles: readonly BuiltFile[], rasterFiles?: readonly RasterFile[]);
 }
 
 /**
@@ -597,4 +604,312 @@ export declare class BrandAssets {
    * ```
    */
   public checkFolder(folder: string, fileNames: readonly string[]): void;
+}
+
+/**
+ * The format of a file rendered from an icon.
+ *
+ * @example
+ * ```ts
+ * import { BrandAssets, RasterFormat } from "@noldova/brand";
+ *
+ * const icos = new BrandAssets().sources().flatMap(t => t.rasterFiles.filter(f => f.format === RasterFormat.Ico));
+ * ```
+ */
+export declare enum RasterFormat {
+  /** One PNG image. */
+  Png = "png",
+  /** A Windows icon: PNG images from 16 to 256 pixels. */
+  Ico = "ico",
+  /** A macOS icon: PNG images from 16 to 1024 pixels. */
+  Icns = "icns"
+}
+
+/**
+ * One PNG image rendered from an SVG at a size.
+ */
+export declare class RenderedImage {
+  /**
+   * The image's PNG data.
+   */
+  public readonly png: Uint8Array;
+
+  /**
+   * The image's width and height, in pixels.
+   */
+  public readonly size: number;
+
+  /**
+   * Makes a rendered image from its size and PNG data.
+   *
+   * @param size The image's width and height, in pixels.
+   * @param png The image's PNG data.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { RenderedImage } from "@noldova/brand";
+   *
+   * const image = new RenderedImage(16, new Uint8Array(await readFile("teamrun-16.png")));
+   * ```
+   */
+  public constructor(size: number, png: Uint8Array);
+}
+
+/**
+ * One image of a rendered file: its size, and the SVG it is rendered from at that size.
+ */
+export declare class RasterImage {
+  /**
+   * The size the image is rendered at, in pixels.
+   */
+  public readonly size: number;
+
+  /**
+   * Makes an image from its size and the function that builds its SVG.
+   *
+   * @param size The size the image is rendered at, in pixels.
+   * @param builder Builds the SVG to render from the source's text, throwing {@link BrandException} when the source breaks a rule.
+   *
+   * @example
+   * ```ts
+   * import { IconBuilder, RasterImage } from "@noldova/brand";
+   *
+   * const image = new RasterImage(32, (source: string) => new IconBuilder().buildNoldova(source, 32));
+   * ```
+   */
+  public constructor(size: number, builder: (source: string) => string);
+
+  /**
+   * Builds the SVG to render.
+   *
+   * @param source The source's SVG text.
+   * @returns The SVG to render at {@link RasterImage.size} pixels.
+   * @throws {@link BrandException} synchronously, when the builder refuses the source.
+   *
+   * @example
+   * ```ts
+   * import { RasterImage } from "@noldova/brand";
+   *
+   * const svg = new RasterImage(16, (source: string) => source).build("<svg/>");
+   * ```
+   */
+  public build(source: string): string;
+}
+
+/**
+ * One PNG, ICO or ICNS file the package ships, rendered from an icon's source; each format is a class of its own.
+ */
+export declare abstract class RasterFile {
+  /**
+   * The file's format.
+   */
+  public abstract readonly format: RasterFormat;
+
+  /**
+   * The images the file holds, in the order it holds them.
+   */
+  public readonly images: readonly RasterImage[];
+
+  /**
+   * The file's path inside this package, such as `"icons/teamrun.ico"`.
+   */
+  public readonly path: string;
+
+  /**
+   * Makes a rendered file from its path and images.
+   *
+   * @param path The file's path inside this package.
+   * @param images The images the file holds; a PNG holds one.
+   *
+   * @example
+   * ```ts
+   * import { PngFile, RasterImage } from "@noldova/brand";
+   *
+   * const file = new PngFile("icons/a-16.png", [new RasterImage(16, (source: string) => source)]);
+   * ```
+   */
+  public constructor(path: string, images: readonly RasterImage[]);
+
+  /**
+   * Writes the file from its rendered images.
+   *
+   * @param rendered The images rendered from {@link RasterFile.images}, in the same order and sizes.
+   * @returns The file's bytes.
+   * @throws {@link BrandException} synchronously, when the rendered sizes differ from the images', a PNG is given other than one image,
+   * or a container can't hold a size.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { PngFile, RasterImage, RenderedImage } from "@noldova/brand";
+   *
+   * const file = new PngFile("icons/a-16.png", [new RasterImage(16, (source: string) => source)]);
+   * const bytes = file.write([new RenderedImage(16, new Uint8Array(await readFile("a-16.png")))]);
+   * ```
+   */
+  public write(rendered: readonly RenderedImage[]): Uint8Array;
+
+  /**
+   * Puts the rendered images, already checked against {@link RasterFile.images}, in the file's format.
+   *
+   * @param rendered The rendered images, in the order and sizes of {@link RasterFile.images}.
+   * @returns The file's bytes.
+   * @throws {@link BrandException} synchronously, when the format can't hold the images.
+   *
+   * @example
+   * ```ts
+   * import { RasterFile, RasterFormat, RenderedImage } from "@noldova/brand";
+   *
+   * class FirstImageFile extends RasterFile {
+   *   public readonly format: RasterFormat = RasterFormat.Png;
+   *
+   *   protected contain(rendered: readonly RenderedImage[]): Uint8Array {
+   *     return rendered.reduce((_bytes, t) => t.png, new Uint8Array());
+   *   }
+   * }
+   * ```
+   */
+  protected abstract contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * A PNG file: one image.
+ */
+export declare class PngFile extends RasterFile {
+  /**
+   * {@inheritDoc RasterFile.format}
+   */
+  public readonly format: RasterFormat;
+
+  /**
+   * {@inheritDoc RasterFile.contain}
+   */
+  protected contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * A Windows icon file, written by {@link IconContainers.ico}.
+ */
+export declare class IcoFile extends RasterFile {
+  /**
+   * {@inheritDoc RasterFile.format}
+   */
+  public readonly format: RasterFormat;
+
+  /**
+   * {@inheritDoc RasterFile.contain}
+   */
+  protected contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * A macOS icon file, written by {@link IconContainers.icns}.
+ */
+export declare class IcnsFile extends RasterFile {
+  /**
+   * {@inheritDoc RasterFile.format}
+   */
+  public readonly format: RasterFormat;
+
+  /**
+   * {@inheritDoc RasterFile.contain}
+   */
+  protected contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * Writes the ICO and ICNS containers of rendered PNG images, with no package.
+ */
+export declare class IconContainers {
+  /**
+   * Writes a Windows icon: a header, an entry for each image and each image's PNG data, as Windows reads from Vista on.
+   *
+   * @param images The images, each from 1 to 256 pixels.
+   * @returns The ICO file's bytes.
+   * @throws {@link BrandException} synchronously, when an image's size isn't a whole number from 1 to 256.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { IconContainers, RenderedImage } from "@noldova/brand";
+   *
+   * const ico = new IconContainers().ico([new RenderedImage(16, new Uint8Array(await readFile("a-16.png")))]);
+   * ```
+   */
+  public ico(images: readonly RenderedImage[]): Uint8Array;
+
+  /**
+   * Writes a macOS icon: a header and a chunk for each type an image fills, such as `ic07` for 128 pixels, and `icp5` and `ic11` for 32.
+   *
+   * @param images The images, each of 16, 32, 64, 128, 256, 512 or 1024 pixels.
+   * @returns The ICNS file's bytes.
+   * @throws {@link BrandException} synchronously, when an image is of another size.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { IconContainers, RenderedImage } from "@noldova/brand";
+   *
+   * const icns = new IconContainers().icns([new RenderedImage(512, new Uint8Array(await readFile("a-512.png")))]);
+   * ```
+   */
+  public icns(images: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * Sets an icon on Apple's macOS app icon grid: its tile 824 of 1024 units wide, inset by 100, over a soft shadow.
+ */
+export declare class DockIcon {
+  /**
+   * The width of the grid's canvas, `1024`.
+   */
+  public static readonly canvas: number;
+
+  /**
+   * The tile's inset from each edge of the canvas, `100`.
+   */
+  public static readonly inset: number;
+
+  /**
+   * The tile's width on the canvas, `824`.
+   */
+  public static readonly tile: number;
+
+  /**
+   * Builds the dock icon's SVG from a built icon.
+   *
+   * @param icon A built icon, from {@link IconBuilder.build} or {@link IconBuilder.buildNoldova}.
+   * @returns An SVG of a 1024-unit canvas holding the icon's tile and glyph at the grid's place, over the shadow.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { App, DockIcon, IconBuilder } from "@noldova/brand";
+   *
+   * const source = await readFile("icons/teamrun.svg", "utf8");
+   * const dock = new DockIcon().build(new IconBuilder().build(App.TeamRun, source));
+   * ```
+   */
+  public build(icon: string): string;
+
+  /**
+   * Gives the tile's width inside a dock icon of a size.
+   *
+   * @param size The dock icon's size, in pixels.
+   * @returns The tile's width, in whole pixels, such as `412` for `512`.
+   *
+   * @example
+   * ```ts
+   * import { DockIcon } from "@noldova/brand";
+   *
+   * const tile = new DockIcon().tileAt(512); // 412
+   * ```
+   */
+  public tileAt(size: number): number;
 }

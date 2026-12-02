@@ -13,6 +13,7 @@ The MIT License covers only this repository's code, never these marks or the fil
 ## When you do
 
 - Use the files from this repository or from `@noldova/brand`, as they are: no change to their colours, shapes or proportions, no added effects, no cropping.
+- For an icon at a fixed size or on a platform, use the PNG, `.ico` or `.icns` file the package ships for it, as it is, rather than scaling another size: each size is drawn for that size. Keep the tile's corners transparent, as the files have them: never put an icon on a square of colour of its own. The dock PNGs and the `.icns` carry the margin and shadow of Apple's icon grid: keep them, never crop them to the tile.
 - Keep clear space on every side of a logo of at least the height of its capital letters, such as the "N" of Noldova, and around an icon of at least a quarter of its width; show an icon no smaller than 16 px.
 - Make it plain that your work is yours: nothing may suggest that Noldova made, sponsors or endorses it unless it does.
 

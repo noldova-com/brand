@@ -13,6 +13,6 @@ import { App } from "@noldova/brand";
 export class AppTests {
   @TestMethod
   public namesTheFivePublicAppsByTheirIconFileNames(): void {
-    Assert.areEqual(JSON.stringify(["teamrun", "commitline", "desktop", "terminal", "browser"]), JSON.stringify(Object.values(App)));
+    Assert.areEqual(JSON.stringify(["teamrun", "commitline", "desktop", "terminal", "commander", "browser"]), JSON.stringify(Object.values(App)));
   }
 }

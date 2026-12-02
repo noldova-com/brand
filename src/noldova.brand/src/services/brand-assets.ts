@@ -15,11 +15,23 @@ import { AssetSource } from "../models/asset-source.js";
 import { BuiltFile } from "../models/built-file.js";
 import { Logos } from "../models/logos.js";
 import { NoldovaIcon } from "../models/noldova-icon.js";
+import { IcnsFile } from "../models/icns-file.js";
+import { IcoFile } from "../models/ico-file.js";
+import { PngFile } from "../models/png-file.js";
+import { RasterFile } from "../models/raster-file.js";
+import { RasterImage } from "../models/raster-image.js";
 import { Resources } from "../resources.js";
+import { DockIcon } from "./dock-icon.js";
 import { IconBuilder } from "./icon-builder.js";
 import { LogoBuilder } from "./logo-builder.js";
 
 export class BrandAssets {
+  private static readonly DOCK_SIZES: readonly number[] = [512, 1024];
+  private static readonly FAVICON_SIZES: readonly number[] = [16, 32, 48];
+  private static readonly ICNS_SIZES: readonly number[] = [16, 32, 64, 128, 256, 512, 1024];
+  private static readonly ICO_SIZES: readonly number[] = [16, 24, 32, 48, 64, 128, 256];
+  private static readonly PNG_SIZES: readonly number[] = [16, 32, 48, 64, 128, 180, 256, 512, 1024];
+
   public folders(): string[] {
     return [Resources.iconsFolder, Resources.logosFolder];
   }
@@ -30,14 +42,15 @@ export class BrandAssets {
     const sources: AssetSource[] = [];
     for (const app of Object.values(App)) {
       const file = AppIcons.fileOf(app);
-      sources.push(new AssetSource(Resources.iconsFolder, file, [new BuiltFile(file, (source: string) => icons.build(app, source))]));
+      const build = (source: string): string => icons.build(app, source);
+      sources.push(new AssetSource(Resources.iconsFolder, file, [new BuiltFile(file, build)], BrandAssets.rasterFilesOf(app, build)));
     }
 
     const noldovaFiles = [new BuiltFile(NoldovaIcon.file, (source: string) => icons.buildNoldova(source))];
     for (const size of NoldovaIcon.sizes)
       noldovaFiles.push(new BuiltFile(NoldovaIcon.fileAt(size), (source: string) => icons.buildNoldova(source, size)));
 
-    sources.push(new AssetSource(Resources.iconsFolder, NoldovaIcon.file, noldovaFiles));
+    sources.push(new AssetSource(Resources.iconsFolder, NoldovaIcon.file, noldovaFiles, BrandAssets.rasterFilesOf(Resources.noldovaFileName, (source: string, size: number) => icons.buildNoldova(source, size))));
     for (const logo of Object.values(Logo)) {
       const files: BuiltFile[] = [];
       for (const background of Object.values(Background))
@@ -54,5 +67,23 @@ export class BrandAssets {
     const found = fileNames.map(t => Resources.formatFolderFile(folder, t)).sort().join(Resources.listJoin);
     if (expected !== found)
       throw new BrandException(Resources.formatFolderFiles(folder, expected, found));
+  }
+
+  private static rasterFilesOf(name: string, buildAt: (source: string, size: number) => string): RasterFile[] {
+    const dock = new DockIcon();
+    const images = (sizes: readonly number[]): RasterImage[] => sizes.map(size => new RasterImage(size, (source: string) => buildAt(source, size)));
+    const dockImages = (sizes: readonly number[]): RasterImage[] => sizes.map(size => new RasterImage(size, (source: string) => dock.build(buildAt(source, dock.tileAt(size)))));
+    const files: RasterFile[] = [];
+    for (const size of BrandAssets.PNG_SIZES)
+      files.push(new PngFile(Resources.formatPngFile(name, size), images([size])));
+
+    for (const size of BrandAssets.DOCK_SIZES)
+      files.push(new PngFile(Resources.formatDockPngFile(name, size), dockImages([size])));
+
+    files.push(new IcoFile(Resources.formatIcoFile(name), images(BrandAssets.ICO_SIZES)));
+    files.push(new IcoFile(Resources.formatFaviconFile(name), images(BrandAssets.FAVICON_SIZES)));
+    files.push(new IcnsFile(Resources.formatIcnsFile(name), dockImages(BrandAssets.ICNS_SIZES)));
+
+    return files;
   }
 }

@@ -22,6 +22,8 @@ export class AppIcons {
         return Resources.desktopName;
       case App.Terminal:
         return Resources.terminalName;
+      case App.Commander:
+        return Resources.commanderName;
       case App.Browser:
         return Resources.browserName;
     }
@@ -33,6 +35,7 @@ export class AppIcons {
         return AppGroup.Agents;
       case App.Commitline:
       case App.Terminal:
+      case App.Commander:
         return AppGroup.DeveloperTools;
       case App.Desktop:
       case App.Browser:

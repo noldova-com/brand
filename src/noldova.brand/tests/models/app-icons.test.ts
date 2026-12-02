@@ -17,6 +17,7 @@ export class AppIconsTests {
     Assert.areEqual("Commitline", AppIcons.nameOf(App.Commitline));
     Assert.areEqual("Desktop", AppIcons.nameOf(App.Desktop));
     Assert.areEqual("Terminal", AppIcons.nameOf(App.Terminal));
+    Assert.areEqual("Commander", AppIcons.nameOf(App.Commander));
     Assert.areEqual("Browser", AppIcons.nameOf(App.Browser));
   }
 
@@ -26,6 +27,7 @@ export class AppIconsTests {
     Assert.areEqual(AppGroup.DeveloperTools, AppIcons.groupOf(App.Commitline));
     Assert.areEqual(AppGroup.Platform, AppIcons.groupOf(App.Desktop));
     Assert.areEqual(AppGroup.DeveloperTools, AppIcons.groupOf(App.Terminal));
+    Assert.areEqual(AppGroup.DeveloperTools, AppIcons.groupOf(App.Commander));
     Assert.areEqual(AppGroup.Platform, AppIcons.groupOf(App.Browser));
     Assert.areEqual("#3b5bdb", AppIcons.colourOf(App.TeamRun));
     Assert.areEqual("#0c8a76", AppIcons.colourOf(App.Terminal));

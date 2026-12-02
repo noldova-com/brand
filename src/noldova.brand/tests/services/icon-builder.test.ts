@@ -27,7 +27,7 @@ export class IconBuilderTests {
   public async holdsOneSourceForEachAppAndNoldovaInIcons(): Promise<void> {
     const sources = (await readdir("icons")).sort();
 
-    Assert.areEqual(JSON.stringify(["browser.svg", "commitline.svg", "desktop.svg", "noldova.svg", "teamrun.svg", "terminal.svg"]), JSON.stringify(sources));
+    Assert.areEqual(JSON.stringify(["browser.svg", "commander.svg", "commitline.svg", "desktop.svg", "noldova.svg", "teamrun.svg", "terminal.svg"]), JSON.stringify(sources));
   }
 
   @TestMethod
