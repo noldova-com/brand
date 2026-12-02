@@ -37,6 +37,20 @@ export class NoldovaSansRoundedTests {
   }
 
   @TestMethod
+  public async keepsEachStemEdgeIntoACountersTipExactlyVertical(): Promise<void> {
+    const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+    const stems = new Map([["M", 2], ["N", 2]]);
+    const steep = Math.tan(10 * Math.PI / 180);
+
+    for (const letter of font.letters) {
+      const upright = NoldovaSansRoundedTests.sharpInnerTips(font.glyphOf(letter)).flat()
+        .filter(t => t instanceof LineSegment && Math.abs(t.end.x - t.start.x) < steep * Math.abs(t.end.y - t.start.y));
+      Assert.areEqual(stems.get(letter) ?? 0, upright.length, letter);
+      Assert.isTrue(upright.every(t => t.start.x === t.end.x), letter);
+    }
+  }
+
+  @TestMethod
   public async joinsEachLettersSegmentsWithNoDentOrSpike(): Promise<void> {
     const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
 

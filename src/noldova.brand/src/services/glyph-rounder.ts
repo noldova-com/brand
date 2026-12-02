@@ -15,7 +15,7 @@ import { LineSegment } from "../models/line-segment.js";
 import { Neighbours } from "../models/neighbours.js";
 import { Point } from "../models/point.js";
 import { RoundedRun } from "../models/rounded-run.js";
-import type { RunEnd } from "../models/run-end.js";
+import { RunEnd } from "../models/run-end.js";
 import type { Segment } from "../models/segment.js";
 import { Tip } from "../models/tip.js";
 
@@ -241,8 +241,15 @@ export class GlyphRounder {
       let end = (tip + 1) % count;
       while (!isCorner(end))
         end = (end + 1) % count;
-      GlyphRounder.straighten(source, start, tip, lines, dropped);
-      GlyphRounder.straighten(source, (tip + 1) % count, end, lines, dropped);
+      const before = GlyphRounder.cyclicRun(source, start, tip);
+      const after = GlyphRounder.cyclicRun(source, (tip + 1) % count, end);
+      const into = GlyphRounder.straightEdge(before);
+      const onward = GlyphRounder.straightEdge(after);
+      const meets = Object.isUndefined(into) || Object.isUndefined(onward) ? undefined : GlyphRounder.crossing(into[0], onward[1]);
+      if (!Object.isUndefined(into))
+        GlyphRounder.replaceRun(source, start, tip, new LineSegment(into[0].point, meets ?? into[1].point), lines, dropped);
+      if (!Object.isUndefined(onward))
+        GlyphRounder.replaceRun(source, (tip + 1) % count, end, new LineSegment(meets ?? onward[0].point, onward[1].point), lines, dropped);
     });
 
     return source.flatMap((segment, index) => {
@@ -254,25 +261,40 @@ export class GlyphRounder {
     });
   }
 
-  private static straighten(source: readonly Segment[], from: number, to: number, lines: Map<number, LineSegment>, dropped: Set<number>): void {
+  private static crossing(edge: RunEnd, other: RunEnd): Point | undefined {
+    const offAxis = (end: RunEnd): number => Math.min(Math.abs(end.direction.x), Math.abs(end.direction.y));
+    const [base, crossed] = offAxis(edge) <= offAxis(other) ? [edge, other] : [other, edge];
+    return GlyphRounder.meeting(base.point, base.direction, crossed.point, crossed.direction);
+  }
+
+  private static cyclicRun(source: readonly Segment[], from: number, to: number): Segment[] {
     const span = (to - from + source.length) % source.length;
-    const offsetOf = (index: number): number => (index - from + source.length) % source.length;
-    const run = source.filter((_, index) => offsetOf(index) <= span);
-    const first = source.at(from);
-    const last = source.at(to);
+    return Array.from({ length: span + 1 }, (_, step) => source.at((from + step) % source.length)).filter(t => !Object.isUndefined(t));
+  }
+
+  private static straightEdge(run: readonly Segment[]): readonly [RunEnd, RunEnd] | undefined {
+    const first = run.at(0);
+    const last = run.at(-1);
     if (Object.isUndefined(first) || Object.isUndefined(last) || !run.some(t => t instanceof CurveSegment))
-      return;
+      return undefined;
 
     const along = last.end.minus(first.start).unit();
     const shares = Array.from({ length: GlyphRounder.STRAIGHT_SAMPLES + 1 }, (_, step) => step / GlyphRounder.STRAIGHT_SAMPLES);
     const bow = run.reduce((largest, segment) =>
       shares.reduce((most, share) => Math.max(most, Math.abs(along.cross(segment.at(share).minus(first.start)))), largest), 0);
     if (bow > GlyphRounder.STRAIGHT_BOW)
-      return;
+      return undefined;
 
-    lines.set(from, new LineSegment(first.start, last.end));
+    const longest = run.filter(t => t instanceof LineSegment).reduce((best, line) => line.length > best.length ? line : best, new LineSegment(first.start, first.start.plus(along)));
+    return [new RunEnd(first.start, longest.startDirection), new RunEnd(last.end, longest.startDirection)];
+  }
+
+  private static replaceRun(source: readonly Segment[], from: number, to: number, line: LineSegment, lines: Map<number, LineSegment>, dropped: Set<number>): void {
+    const span = (to - from + source.length) % source.length;
+    lines.set(from, line);
     source.forEach((_, index) => {
-      if (offsetOf(index) > 0 && offsetOf(index) <= span)
+      const offset = (index - from + source.length) % source.length;
+      if (offset > 0 && offset <= span)
         dropped.add(index);
     });
   }

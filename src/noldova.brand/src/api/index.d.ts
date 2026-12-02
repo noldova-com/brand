@@ -1178,7 +1178,8 @@ export declare class Glyph {
  *   depth is no wider than two outer radii.
  * - An inner corner that turns by more than 90 degrees, a counter's tip such as the two inside an "N", stays sharp, and each
  *   edge running into it from the corner before, when it bows by no more than 30 units, as a stem's taper does, becomes one
- *   straight line; an edge that bows more, such as the bowl of an "R", keeps its curve.
+ *   straight line in the direction of its longest line, so a stem's inner edge stays exactly vertical; when both edges do, the tip
+ *   moves to where those lines cross. An edge that bows more, such as the bowl of an "R", keeps its curve.
  * - Every other corner that turns by 20 degrees or more becomes a circular arc: an outer corner of `outerRadius`, an inner one of
  *   `innerRadius`, a tip of the radius that reaches its line's depth, each made smaller when its segments are too short for it. So a
  *   stem's square end becomes a half circle. Each arc leaves and meets its segments along their own directions where they are cut,

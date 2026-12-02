@@ -132,6 +132,24 @@ export class GlyphRounderTests {
   }
 
   @TestMethod
+  public meetsTwoTaperedEdgesIntoACountersTipWhereTheirStraightPartsCross(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.taperedNotch(true, true)).contours.flat();
+    const crossing = new Point(200, 400 - 200 / 0.9);
+
+    Assert.isTrue(rounded.some(t => t instanceof LineSegment && t.end.minus(crossing).length < 1e-9 && Math.abs(t.endDirection.cross(new Point(-90, -200).unit())) < 1e-9));
+    Assert.isTrue(rounded.some(t => t instanceof LineSegment && t.start.minus(crossing).length < 1e-9 && Math.abs(t.startDirection.cross(new Point(-90, 200).unit())) < 1e-9));
+    Assert.isFalse(rounded.some(t => t.end.minus(new Point(200, 150)).length < 1e-9));
+  }
+
+  @TestMethod
+  public runsATaperedEdgeOutOfACountersTipAsOneLineFromTheTip(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.taperedNotch(false, true)).contours.flat();
+
+    Assert.isTrue(rounded.some(t => t instanceof LineSegment && t.start.x === 200 && t.start.y === 150 && Math.abs(t.startDirection.cross(new Point(-100, 250).unit())) < 1e-9));
+    Assert.isFalse(rounded.some(t => t instanceof CurveSegment && t.start.x === 200 && t.start.y === 150));
+  }
+
+  @TestMethod
   public keepsAnEdgeThatBowsMuchIntoACountersTipCurved(): void {
     const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(290, 190), new Point(240, 140))).contours.flat();
 
@@ -165,6 +183,24 @@ export class GlyphRounderTests {
       ...lines,
       new CurveSegment(new Point(210, 200), control1, control2, tip),
       ...rest.slice(0, -1).map((point, index) => new LineSegment(point, rest[index + 1] ?? point))]]);
+  }
+
+  private static taperedNotch(taperBefore: boolean, taperAfter: boolean): Glyph {
+    const tip = new Point(200, 150);
+    const before = taperBefore
+      ? [new LineSegment(new Point(300, 400), new Point(277.5, 350)), new LineSegment(new Point(277.5, 350), new Point(255, 300)), new CurveSegment(new Point(255, 300), new Point(240, 260), new Point(215, 200), tip)]
+      : [new LineSegment(new Point(300, 400), tip)];
+    const after = taperAfter
+      ? [new CurveSegment(tip, new Point(185, 200), new Point(160, 260), new Point(145, 300)), new LineSegment(new Point(145, 300), new Point(100, 400))]
+      : [new LineSegment(tip, new Point(100, 400))];
+    return new Glyph([[
+      new LineSegment(new Point(0, 0), new Point(400, 0)),
+      new LineSegment(new Point(400, 0), new Point(400, 400)),
+      new LineSegment(new Point(400, 400), new Point(300, 400)),
+      ...before,
+      ...after,
+      new LineSegment(new Point(100, 400), new Point(0, 400)),
+      new LineSegment(new Point(0, 400), new Point(0, 0))]]);
   }
 
   private static polygon(corners: readonly (readonly number[])[]): Glyph {
