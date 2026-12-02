@@ -98,9 +98,37 @@ export class GlyphRounderTests {
     Assert.isTrue(rounded.includes("curve 100 0 | 200 0 | 200 200 | 100 200"));
   }
 
+  @TestMethod
+  public leavesAndMeetsEachArcAlongTheCurvesItCuts(): void {
+    const glyph = new Glyph([[
+      new LineSegment(new Point(0, 0), new Point(400, 0)),
+      new CurveSegment(new Point(400, 0), new Point(500, 100), new Point(500, 300), new Point(400, 400)),
+      new LineSegment(new Point(400, 400), new Point(0, 400)),
+      new LineSegment(new Point(0, 400), new Point(0, 0))]]);
+
+    const rounded = new GlyphRounder(75, 18).round(glyph);
+
+    Assert.areEqual(8, rounded.contours.flat().length);
+    Assert.isTrue(GlyphRounderTests.largestJointTurn(rounded) < 1e-9, `${GlyphRounderTests.largestJointTurn(rounded)}`);
+  }
+
   private static polygon(corners: readonly (readonly number[])[]): Glyph {
     const points = corners.map(([x = 0, y = 0]) => new Point(x, y));
     return new Glyph([points.map((point, index) => new LineSegment(point, points[(index + 1) % points.length] ?? point))]);
+  }
+
+  private static largestJointTurn(glyph: Glyph): number {
+    let largest = 0;
+    for (const contour of glyph.contours) {
+      const drawn = contour.filter(t => t.length > 1e-6);
+      drawn.forEach((segment, index) => {
+        const incoming = segment.endDirection;
+        const outgoing = (drawn[(index + 1) % drawn.length] ?? segment).startDirection;
+        largest = Math.max(largest, Math.abs(Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing))));
+      });
+    }
+
+    return largest;
   }
 
   private static text(segment: Segment): string {

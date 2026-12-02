@@ -1125,7 +1125,8 @@ export declare class Glyph {
  *   depth is no wider than two outer radii.
  * - Every corner that turns by 20 degrees or more becomes a circular arc: an outer corner of `outerRadius`, an inner one of
  *   `innerRadius`, a tip of the radius that reaches its line's depth, each made smaller when its segments are too short for it. So a
- *   stem's square end becomes a half circle.
+ *   stem's square end becomes a half circle. Each arc leaves and meets its segments along their own directions where they are cut,
+ *   so a curve joins its arc with no kink.
  *
  * @example
  * ```ts

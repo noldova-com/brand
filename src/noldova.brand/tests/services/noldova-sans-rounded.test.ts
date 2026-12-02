@@ -14,6 +14,14 @@ import { BrandException, CurveSegment, Glyph, NoldovaSansRounded } from "@noldov
 @TestClass
 export class NoldovaSansRoundedTests {
   @TestMethod
+  public async joinsEachLettersSegmentsWithNoDentOrSpike(): Promise<void> {
+    const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+
+    for (const letter of font.letters)
+      Assert.isTrue(NoldovaSansRoundedTests.largestJointTurn(font.glyphOf(letter)) < 2.5 * Math.PI / 180, letter);
+  }
+
+  @TestMethod
   public readsTheRepositorysSourceOfTheWordmarksCapitals(): void {
     Assert.areEqual("fonts/noldova-sans-rounded/glyphs.json", NoldovaSansRounded.source);
     Assert.areEqual(75, NoldovaSansRounded.outerRadius);
@@ -108,5 +116,19 @@ export class NoldovaSansRoundedTests {
       top: Math.max(...points.map(t => t.y)),
       bottom: Math.min(...points.map(t => t.y))
     };
+  }
+
+  private static largestJointTurn(glyph: Glyph): number {
+    let largest = 0;
+    for (const contour of glyph.contours) {
+      const drawn = contour.filter(t => t.length > 1e-6);
+      drawn.forEach((segment, index) => {
+        const incoming = segment.endDirection;
+        const outgoing = (drawn[(index + 1) % drawn.length] ?? segment).startDirection;
+        largest = Math.max(largest, Math.abs(Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing))));
+      });
+    }
+
+    return largest;
   }
 }

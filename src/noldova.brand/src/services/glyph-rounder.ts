@@ -21,6 +21,7 @@ export class GlyphRounder {
   private static readonly DEGREE: number = Math.PI / 180;
   private static readonly HANDLE: number = 4 / 3;
   private static readonly PARALLEL: number = 1e-9;
+  private static readonly SAME_POINT: number = 1e-6;
   private static readonly SMOOTH_TURN: number = 20 * GlyphRounder.DEGREE;
   private static readonly TIP_EDGE: number = 3;
   private static readonly TIP_RADIUS: number = 2;
@@ -77,12 +78,23 @@ export class GlyphRounder {
       if (t.item.distance <= 0)
         return [t.item.segment];
 
-      const start = t.item.segment.end;
-      const end = t.after.segment.start;
-      const radius = t.item.distance / Math.tan(t.item.turn / 2);
-      const handle = GlyphRounder.HANDLE * Math.tan(t.item.turn / 4) * radius;
-      return [t.item.segment, new CurveSegment(start, start.plus(t.item.incoming.times(handle)), end.minus(t.item.outgoing.times(handle)), end)];
+      const incoming = GlyphRounder.directionOf(t.item.segment, t.item.segment.endDirection, t.item.incoming);
+      const outgoing = GlyphRounder.directionOf(t.after.segment, t.after.segment.startDirection, t.item.outgoing);
+      return [t.item.segment, GlyphRounder.arc(t.item.segment.end, incoming, t.after.segment.start, outgoing)];
     });
+  }
+
+  private static directionOf(segment: Segment, direction: Point, corner: Point): Point {
+    return segment.length > GlyphRounder.SAME_POINT ? direction : corner;
+  }
+
+  private static arc(start: Point, incoming: Point, end: Point, outgoing: Point): CurveSegment {
+    const chord = end.minus(start);
+    const atStart = Math.abs(GlyphRounder.turnOf(incoming, chord));
+    const atEnd = Math.abs(GlyphRounder.turnOf(chord, outgoing));
+    const turn = atStart + atEnd;
+    const handle = GlyphRounder.HANDLE * Math.tan(turn / 4) / Math.tan(turn / 2) * chord.length / Math.sin(turn);
+    return new CurveSegment(start, start.plus(incoming.times(handle * Math.sin(atEnd))), end.minus(outgoing.times(handle * Math.sin(atStart))), end);
   }
 
   private roundTips(contour: Segment[], counterClockwise: boolean): Map<Point, number> {
@@ -132,11 +144,11 @@ export class GlyphRounder {
     const outgoing = next.startDirection;
     const turn = GlyphRounder.turnOf(incoming, outgoing);
     if (Math.abs(turn) < GlyphRounder.SMOOTH_TURN)
-      return new Corner(segment, 0, 0, incoming, outgoing);
+      return new Corner(segment, 0, incoming, outgoing);
 
     const radius = tipRadius ?? (GlyphRounder.isOuter(incoming.cross(outgoing), counterClockwise) ? this.outerRadius : this.innerRadius);
     const distance = Math.min(radius * Math.tan(Math.abs(turn) / 2), segment.length / 2, next.length / 2);
-    return new Corner(segment, distance, Math.abs(turn), incoming, outgoing);
+    return new Corner(segment, distance, incoming, outgoing);
   }
 
   private static join(contour: Segment[], near: Neighbours<Segment>, corner: Point): void {
