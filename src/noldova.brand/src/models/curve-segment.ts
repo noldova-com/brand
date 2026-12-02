@@ -52,6 +52,17 @@ export class CurveSegment extends Segment {
       .plus(this.end.times(share ** 3));
   }
 
+  public directionAt(share: number): Point {
+    const rest = 1 - share;
+    const derivative = this.control1.minus(this.start).times(3 * rest * rest)
+      .plus(this.control2.minus(this.control1).times(6 * rest * share))
+      .plus(this.end.minus(this.control2).times(3 * share * share));
+    if (derivative.length > CurveSegment.SAME_POINT)
+      return derivative.unit();
+
+    return share < 1 / 2 ? this.startDirection : this.endDirection;
+  }
+
   public split(share: number): SplitSegment {
     const first = this.start.toward(this.control1, share);
     const between = this.control1.toward(this.control2, share);

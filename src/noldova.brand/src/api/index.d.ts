@@ -812,6 +812,21 @@ export declare abstract class Segment {
   public abstract at(share: number): Point;
 
   /**
+   * Gives its direction at a share of its parameter.
+   *
+   * @param share From 0, its start, to 1, its end.
+   * @returns The direction, 1 long.
+   *
+   * @example
+   * ```ts
+   * import { CurveSegment, Point } from "@noldova/brand";
+   *
+   * const across = new CurveSegment(new Point(0, 0), new Point(0, 10), new Point(10, 10), new Point(10, 0)).directionAt(0.5); // (1, 0)
+   * ```
+   */
+  public abstract directionAt(share: number): Point;
+
+  /**
    * Splits it in two at a share of its parameter.
    *
    * @param share From 0 to 1.
@@ -948,6 +963,21 @@ export declare class LineSegment extends Segment {
   public at(share: number): Point;
 
   /**
+   * Gives its direction, the same at every share.
+   *
+   * @param _share From 0 to 1; a line's direction doesn't depend on it.
+   * @returns The direction, 1 long.
+   *
+   * @example
+   * ```ts
+   * import { LineSegment, Point } from "@noldova/brand";
+   *
+   * const direction = new LineSegment(new Point(0, 0), new Point(3, 4)).directionAt(0.5); // (0.6, 0.8)
+   * ```
+   */
+  public directionAt(_share: number): Point;
+
+  /**
    * {@inheritDoc Segment.split}
    */
   public split(share: number): SplitSegment;
@@ -1015,6 +1045,22 @@ export declare class CurveSegment extends Segment {
    * {@inheritDoc Segment.at}
    */
   public at(share: number): Point;
+
+  /**
+   * Gives its direction at a share of its parameter: along its derivative there, or, where the derivative vanishes because a
+   * control point sits on an end, its direction at the nearer end.
+   *
+   * @param share From 0, its start, to 1, its end.
+   * @returns The direction, 1 long.
+   *
+   * @example
+   * ```ts
+   * import { CurveSegment, Point } from "@noldova/brand";
+   *
+   * const across = new CurveSegment(new Point(0, 0), new Point(0, 10), new Point(10, 10), new Point(10, 0)).directionAt(0.5); // (1, 0)
+   * ```
+   */
+  public directionAt(share: number): Point;
 
   /**
    * {@inheritDoc Segment.split}
@@ -1127,6 +1173,9 @@ export declare class Glyph {
  *   `innerRadius`, a tip of the radius that reaches its line's depth, each made smaller when its segments are too short for it. So a
  *   stem's square end becomes a half circle. Each arc leaves and meets its segments along their own directions where they are cut,
  *   so a curve joins its arc with no kink.
+ * - An inner corner's arc may cut past a short segment into the ones joined smoothly after it, up to half of that run of
+ *   segments, so a narrow counter's tip still gets the full `innerRadius`; an inner arc that turns by more than 90 degrees is
+ *   drawn as two circular arcs that meet along one direction, so its radius holds across the turn.
  *
  * @example
  * ```ts

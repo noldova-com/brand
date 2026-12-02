@@ -52,6 +52,14 @@ export class LineSegmentTests {
   }
 
   @TestMethod
+  public pointsTheSameWayAtEveryShare(): void {
+    const line = new LineSegment(new Point(0, 0), new Point(3, 4));
+
+    Assert.areEqual("0.6 0.8", LineSegmentTests.text(line.directionAt(0)));
+    Assert.areEqual("0.6 0.8", LineSegmentTests.text(line.directionAt(0.7)));
+  }
+
+  @TestMethod
   public turnsOverRunningBackward(): void {
     const turned = new LineSegment(new Point(0, 0), new Point(10, 100)).turnedOver(728);
 

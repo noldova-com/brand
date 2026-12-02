@@ -6,23 +6,18 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { Point } from "./point.js";
-import type { Segment } from "./segment.js";
-
 export class Corner {
-  public readonly segment: Segment;
-  public readonly distance: number;
-  public readonly incoming: Point;
-  public readonly outgoing: Point;
+  public readonly turn: number;
+  public readonly radius: number;
+  public readonly inner: boolean;
 
-  public constructor(segment: Segment, distance: number, incoming: Point, outgoing: Point) {
-    this.segment = segment;
-    this.distance = distance;
-    this.incoming = incoming;
-    this.outgoing = outgoing;
+  public constructor(turn: number, radius: number, inner: boolean) {
+    this.turn = turn;
+    this.radius = radius;
+    this.inner = inner;
   }
 
-  public along(segment: Segment): Corner {
-    return new Corner(segment, this.distance, this.incoming, this.outgoing);
+  public get reach(): number {
+    return this.radius * Math.tan(this.turn / 2);
   }
 }

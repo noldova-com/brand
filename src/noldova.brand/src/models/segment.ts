@@ -26,6 +26,8 @@ export abstract class Segment {
 
   public abstract at(share: number): Point;
 
+  public abstract directionAt(share: number): Point;
+
   public abstract split(share: number): SplitSegment;
 
   public abstract shareAt(distance: number, fromEnd: boolean): number;

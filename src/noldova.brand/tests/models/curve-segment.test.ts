@@ -67,6 +67,23 @@ export class CurveSegmentTests {
   }
 
   @TestMethod
+  public pointsAlongItsDerivativeAtAShare(): void {
+    const arch = new CurveSegment(new Point(0, 0), new Point(0, 10), new Point(10, 10), new Point(10, 0));
+
+    Assert.areEqual("0 1", CurveSegmentTests.text(arch.directionAt(0)));
+    Assert.areEqual("1 0", CurveSegmentTests.text(arch.directionAt(0.5)));
+    Assert.areEqual("0 -1", CurveSegmentTests.text(arch.directionAt(1)));
+  }
+
+  @TestMethod
+  public pointsAlongItsNearerEndWhereItsDerivativeVanishes(): void {
+    const curve = new CurveSegment(new Point(0, 0), new Point(0, 0), new Point(10, 10), new Point(10, 10));
+
+    Assert.areEqual(CurveSegmentTests.text(curve.startDirection), CurveSegmentTests.text(curve.directionAt(0)));
+    Assert.areEqual(CurveSegmentTests.text(curve.endDirection), CurveSegmentTests.text(curve.directionAt(1)));
+  }
+
+  @TestMethod
   public turnsOverRunningBackward(): void {
     const turned = new CurveSegment(new Point(0, 0), new Point(0, 10), new Point(10, 20), new Point(20, 20)).turnedOver(100);
 

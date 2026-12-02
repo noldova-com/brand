@@ -46,7 +46,7 @@ export class GlyphRounderTests {
     const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon([[0, 0], [150, 0], [150, 700], [0, 700]]));
 
     Assert.areEqual(
-      JSON.stringify(["line 75 0 | 75 0 | 75 0 | 75 0", "curve 75 0 | 116.421 0 | 150 33.579 | 150 75"]),
+      JSON.stringify(["curve 75 0 | 116.421 0 | 150 33.579 | 150 75", "line 150 75 | 150 75 | 150 625 | 150 625"]),
       JSON.stringify(rounded.contours.flat().slice(0, 2).map(t => GlyphRounderTests.text(t))));
   }
 
@@ -112,6 +112,26 @@ export class GlyphRounderTests {
     Assert.isTrue(GlyphRounderTests.largestJointTurn(rounded) < 1e-9, `${GlyphRounderTests.largestJointTurn(rounded)}`);
   }
 
+  @TestMethod
+  public cutsPastAShortSegmentSoAnInnerTipGetsTheFullInnerRadius(): void {
+    const notched = GlyphRounderTests.polygon([
+      [0, 0], [400, 0], [400, 400], [300.9, 400], [202.62, 130], [200, 100], [197.38, 130], [99.1, 400], [0, 400]]);
+
+    const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(notched));
+
+    Assert.isTrue(tightest > 17.5 && tightest < 18.5, `${tightest}`);
+  }
+
+  @TestMethod
+  public roundsAnInnerTipTooNarrowForTheFullRadiusAsFarAsHalfItsRuns(): void {
+    const notched = GlyphRounderTests.polygon([
+      [0, 0], [400, 0], [400, 400], [300, 400], [215, 250], [204, 130], [200, 100], [196, 130], [185, 250], [100, 400], [0, 400]]);
+
+    const tightest = GlyphRounderTests.tightestInnerBend(new GlyphRounder(75, 18).round(notched));
+
+    Assert.isTrue(tightest > 5 && tightest < 17.5, `${tightest}`);
+  }
+
   private static polygon(corners: readonly (readonly number[])[]): Glyph {
     const points = corners.map(([x = 0, y = 0]) => new Point(x, y));
     return new Glyph([points.map((point, index) => new LineSegment(point, points[(index + 1) % points.length] ?? point))]);
@@ -129,6 +149,23 @@ export class GlyphRounderTests {
     }
 
     return largest;
+  }
+
+  private static tightestInnerBend(glyph: Glyph): number {
+    const area = glyph.contours.map(t => Glyph.areaOf(t)).reduce((largest, t) => Math.abs(t) > Math.abs(largest) ? t : largest, 0);
+    let tightest = Number.POSITIVE_INFINITY;
+    for (const contour of glyph.contours) {
+      const points = contour.filter(t => t.length > 1e-6).flatMap(t => Array.from({ length: 32 }, (_, step) => t.at(step / 32)));
+      points.forEach((point, index) => {
+        const incoming = point.minus(points.at(index - 1) ?? point);
+        const outgoing = (points[(index + 1) % points.length] ?? point).minus(point);
+        const turn = Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing));
+        if (incoming.length > 1e-9 && outgoing.length > 1e-9 && turn !== 0 && turn > 0 !== area > 0)
+          tightest = Math.min(tightest, (incoming.length + outgoing.length) / 2 / Math.abs(turn));
+      });
+    }
+
+    return tightest;
   }
 
   private static text(segment: Segment): string {

@@ -32,6 +32,10 @@ export class LineSegment extends Segment {
     return this.start.toward(this.end, share);
   }
 
+  public directionAt(_share: number): Point {
+    return this.startDirection;
+  }
+
   public split(share: number): SplitSegment {
     const middle = this.at(share);
     return new SplitSegment(new LineSegment(this.start, middle), new LineSegment(middle, this.end));

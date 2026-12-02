@@ -7,22 +7,27 @@
  */
 
 import "@noldova/context.core";
+import { ContourRun } from "../models/contour-run.js";
 import { Corner } from "../models/corner.js";
 import { CurveSegment } from "../models/curve-segment.js";
 import { Glyph } from "../models/glyph.js";
 import { LineSegment } from "../models/line-segment.js";
 import { Neighbours } from "../models/neighbours.js";
 import { Point } from "../models/point.js";
+import { RoundedRun } from "../models/rounded-run.js";
+import type { RunEnd } from "../models/run-end.js";
 import type { Segment } from "../models/segment.js";
 import { Tip } from "../models/tip.js";
 
 export class GlyphRounder {
   private static readonly CORNER_CHORD: number = 30;
   private static readonly DEGREE: number = Math.PI / 180;
+  private static readonly FIT_STEPS: number = 10;
   private static readonly HANDLE: number = 4 / 3;
   private static readonly PARALLEL: number = 1e-9;
-  private static readonly SAME_POINT: number = 1e-6;
+  private static readonly QUARTER_TURN: number = Math.PI / 2;
   private static readonly SMOOTH_TURN: number = 20 * GlyphRounder.DEGREE;
+  private static readonly SOLVE_STEPS: number = 40;
   private static readonly TIP_EDGE: number = 3;
   private static readonly TIP_RADIUS: number = 2;
   private static readonly TIP_TURN: number = 100 * GlyphRounder.DEGREE;
@@ -69,23 +74,88 @@ export class GlyphRounder {
     const contour = [...source];
     const tipRadii = this.roundTips(contour, counterClockwise);
     const corners = [...Neighbours.around(contour)].map(t => this.cornerAfter(t.item, t.after, counterClockwise, tipRadii.get(t.item.end)));
-    const trimmed = [...Neighbours.around(corners)].map(t => {
-      const shortened = t.item.distance > 0 ? t.item.segment.split(t.item.segment.shareAt(t.item.distance, true)).before : t.item.segment;
-      return t.item.along(t.before.distance > 0 ? shortened.split(shortened.shareAt(t.before.distance, false)).after : shortened);
+    if (corners.every(t => Object.isUndefined(t)))
+      return contour;
+
+    const first = Object.isUndefined(corners.at(-1)) ? corners.findIndex(t => !Object.isUndefined(t)) + 1 : 0;
+
+    const segments = [...contour.slice(first), ...contour.slice(0, first)];
+    const ends = [...corners.slice(first), ...corners.slice(0, first)];
+    const runs: ContourRun[] = [];
+    let leading: Segment[] = [];
+    segments.forEach((segment, index) => {
+      const corner = ends[index];
+      if (Object.isUndefined(corner)) {
+        leading.push(segment);
+        return;
+      }
+
+      runs.push(new ContourRun(leading, segment, corner));
+      leading = [];
     });
 
-    return [...Neighbours.around(trimmed)].flatMap(t => {
-      if (t.item.distance <= 0)
-        return [t.item.segment];
-
-      const incoming = GlyphRounder.directionOf(t.item.segment, t.item.segment.endDirection, t.item.incoming);
-      const outgoing = GlyphRounder.directionOf(t.after.segment, t.after.segment.startDirection, t.item.outgoing);
-      return [t.item.segment, GlyphRounder.arc(t.item.segment.end, incoming, t.after.segment.start, outgoing)];
-    });
+    const rounded = [...Neighbours.around(runs)].map(t => GlyphRounder.cornerCuts(t.item, t.after));
+    return [...Neighbours.around(rounded)].flatMap(t => [
+      ...t.item.run.trimmed(t.before.cutAfter, t.item.cutBefore),
+      ...GlyphRounder.arcs(t.item.run.endAt(t.item.cutBefore), t.after.run.startAt(t.item.cutAfter), t.item.run.corner)]);
   }
 
-  private static directionOf(segment: Segment, direction: Point, corner: Point): Point {
-    return segment.length > GlyphRounder.SAME_POINT ? direction : corner;
+  private static cornerCuts(run: ContourRun, next: ContourRun): RoundedRun {
+    const corner = run.corner;
+    if (!corner.inner) {
+      const cut = Math.min(corner.reach, run.last.length / 2, next.first.length / 2);
+      return new RoundedRun(run, cut, cut);
+    }
+
+    const limit = Math.min(run.length / 2, next.length / 2);
+    const overshoot = (cut: number): number =>
+      cut - corner.radius * Math.tan(Math.abs(GlyphRounder.turnOf(run.endAt(cut).direction, next.startAt(cut).direction)) / 2);
+    let low = 0;
+    let high = limit;
+    if (overshoot(limit) <= 0)
+      low = limit;
+
+    for (let step = 0; step < GlyphRounder.SOLVE_STEPS && low < high; step++) {
+      const middle = (low + high) / 2;
+      if (overshoot(middle) < 0)
+        low = middle;
+      else
+        high = middle;
+    }
+
+    let cutBefore = (low + high) / 2;
+    let cutAfter = cutBefore;
+    for (let step = 0; step < GlyphRounder.FIT_STEPS; step++) {
+      const before = run.endAt(cutBefore);
+      const after = next.startAt(cutAfter);
+      const determinant = before.direction.cross(after.direction);
+      const side = Math.sign(determinant);
+      const gap = GlyphRounder.centreFrom(after, side, corner.radius).minus(GlyphRounder.centreFrom(before, side, corner.radius));
+      cutBefore = Math.min(Math.max(cutBefore - gap.cross(after.direction) / determinant, 0), limit);
+      cutAfter = Math.min(Math.max(cutAfter - before.direction.cross(gap) / determinant, 0), limit);
+    }
+
+    return new RoundedRun(run, cutBefore, cutAfter);
+  }
+
+  private static centreFrom(end: RunEnd, side: number, radius: number): Point {
+    return end.point.plus(new Point(-end.direction.y * side, end.direction.x * side).times(radius));
+  }
+
+  private static arcs(start: RunEnd, end: RunEnd, corner: Corner): Segment[] {
+    if (!corner.inner || Math.abs(GlyphRounder.turnOf(start.direction, end.direction)) <= GlyphRounder.QUARTER_TURN)
+      return [GlyphRounder.arc(start.point, start.direction, end.point, end.direction)];
+
+    const chord = end.point.minus(start.point);
+    const quadratic = 2 * (start.direction.dot(end.direction) - 1);
+    const linear = -2 * chord.dot(start.direction.plus(end.direction));
+    const constant = chord.dot(chord);
+    const reach = (-linear - Math.sqrt(linear * linear - 4 * quadratic * constant)) / (2 * quadratic);
+    const near = start.point.plus(start.direction.times(reach));
+    const far = end.point.minus(end.direction.times(reach));
+    const middle = near.toward(far, 1 / 2);
+    const along = far.minus(near).unit();
+    return [GlyphRounder.arc(start.point, start.direction, middle, along), GlyphRounder.arc(middle, along, end.point, end.direction)];
   }
 
   private static arc(start: Point, incoming: Point, end: Point, outgoing: Point): CurveSegment {
@@ -139,16 +209,15 @@ export class GlyphRounder {
     return depth > 0 && radius <= GlyphRounder.TIP_RADIUS * this.outerRadius ? new Tip(corner, radius) : undefined;
   }
 
-  private cornerAfter(segment: Segment, next: Segment, counterClockwise: boolean, tipRadius: number | undefined): Corner {
+  private cornerAfter(segment: Segment, next: Segment, counterClockwise: boolean, tipRadius: number | undefined): Corner | undefined {
     const incoming = segment.endDirection;
     const outgoing = next.startDirection;
-    const turn = GlyphRounder.turnOf(incoming, outgoing);
-    if (Math.abs(turn) < GlyphRounder.SMOOTH_TURN)
-      return new Corner(segment, 0, incoming, outgoing);
+    const turn = Math.abs(GlyphRounder.turnOf(incoming, outgoing));
+    if (turn < GlyphRounder.SMOOTH_TURN)
+      return undefined;
 
-    const radius = tipRadius ?? (GlyphRounder.isOuter(incoming.cross(outgoing), counterClockwise) ? this.outerRadius : this.innerRadius);
-    const distance = Math.min(radius * Math.tan(Math.abs(turn) / 2), segment.length / 2, next.length / 2);
-    return new Corner(segment, distance, incoming, outgoing);
+    const inner = !GlyphRounder.isOuter(incoming.cross(outgoing), counterClockwise);
+    return new Corner(turn, tipRadius ?? (inner ? this.innerRadius : this.outerRadius), inner);
   }
 
   private static join(contour: Segment[], near: Neighbours<Segment>, corner: Point): void {
