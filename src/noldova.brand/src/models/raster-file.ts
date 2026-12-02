@@ -9,17 +9,15 @@
 import { RasterFormat } from "../enums/raster-format.js";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { Resources } from "../resources.js";
-import { IconContainers } from "../services/icon-containers.js";
 import { RasterImage } from "./raster-image.js";
 import { RenderedImage } from "./rendered-image.js";
 
-export class RasterFile {
-  public readonly format: RasterFormat;
+export abstract class RasterFile {
+  public abstract readonly format: RasterFormat;
   public readonly images: readonly RasterImage[];
   public readonly path: string;
 
-  public constructor(path: string, format: RasterFormat, images: readonly RasterImage[]) {
-    this.format = format;
+  public constructor(path: string, images: readonly RasterImage[]) {
     this.images = images;
     this.path = path;
   }
@@ -30,22 +28,8 @@ export class RasterFile {
     if (expected !== found)
       throw new BrandException(Resources.formatRenderedSizes(this.path, expected, found));
 
-    const containers = new IconContainers();
-    switch (this.format) {
-      case RasterFormat.Png:
-        return RasterFile.single(this.path, rendered);
-      case RasterFormat.Ico:
-        return containers.ico(rendered);
-      case RasterFormat.Icns:
-        return containers.icns(rendered);
-    }
+    return this.contain(rendered);
   }
 
-  private static single(path: string, rendered: readonly RenderedImage[]): Uint8Array {
-    const [image] = rendered;
-    if (image === undefined || rendered.length !== 1)
-      throw new BrandException(Resources.formatNotOnePng(path, String(rendered.length)));
-
-    return image.png;
-  }
+  protected abstract contain(rendered: readonly RenderedImage[]): Uint8Array;
 }

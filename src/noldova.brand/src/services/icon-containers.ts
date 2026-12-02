@@ -7,11 +7,11 @@
  */
 
 import { BrandException } from "../exceptions/brand.exception.js";
+import { IcnsChunk } from "../models/icns-chunk.js";
 import { RenderedImage } from "../models/rendered-image.js";
 import { Resources } from "../resources.js";
 
 export class IconContainers {
-  private static readonly ICNS_HEADER: number = 8;
   private static readonly ICNS_MAGIC: string = "icns";
   private static readonly ICNS_TYPES: ReadonlyMap<number, readonly string[]> = new Map([
     [16, ["icp4"]],
@@ -57,26 +57,26 @@ export class IconContainers {
   }
 
   public icns(images: readonly RenderedImage[]): Uint8Array {
-    const chunks: { type: string; png: Uint8Array }[] = [];
+    const chunks: IcnsChunk[] = [];
     for (const image of images) {
       const types = IconContainers.ICNS_TYPES.get(image.size);
       if (types === undefined)
         throw new BrandException(Resources.formatNotAnIcnsSize(String(image.size), [...IconContainers.ICNS_TYPES.keys()].join(Resources.listJoin)));
 
       for (const type of types)
-        chunks.push({ type, png: image.png });
+        chunks.push(new IcnsChunk(type, image.png));
     }
 
-    const bytes = new Uint8Array(IconContainers.ICNS_HEADER + chunks.reduce((total, t) => total + IconContainers.ICNS_HEADER + t.png.length, 0));
+    const bytes = new Uint8Array(IcnsChunk.HEADER + chunks.reduce((total, t) => total + t.length, 0));
     const view = new DataView(bytes.buffer);
     IconContainers.writeType(bytes, 0, IconContainers.ICNS_MAGIC);
     view.setUint32(4, bytes.length);
-    let offset = IconContainers.ICNS_HEADER;
+    let offset = IcnsChunk.HEADER;
     for (const chunk of chunks) {
       IconContainers.writeType(bytes, offset, chunk.type);
-      view.setUint32(offset + 4, IconContainers.ICNS_HEADER + chunk.png.length);
-      bytes.set(chunk.png, offset + IconContainers.ICNS_HEADER);
-      offset += IconContainers.ICNS_HEADER + chunk.png.length;
+      view.setUint32(offset + 4, chunk.length);
+      bytes.set(chunk.png, offset + IcnsChunk.HEADER);
+      offset += chunk.length;
     }
 
     return bytes;

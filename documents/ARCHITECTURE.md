@@ -36,7 +36,11 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 | `enums/raster-format.ts` | `RasterFormat`, PNG, ICO or ICNS, the formats of the files rendered from an icon |
 | `models/rendered-image.ts` | `RenderedImage`, one PNG rendered at a size |
 | `models/raster-image.ts` | `RasterImage`, one size of a raster file and the function that builds the SVG rendered at it |
-| `models/raster-file.ts` | `RasterFile`, one PNG, `.ico` or `.icns` file the package ships, its images, and the check that it is given each of them at its size |
+| `models/raster-file.ts` | `RasterFile`, one PNG, `.ico` or `.icns` file the package ships, its images, and the check that it is given each of them at its size; each format is a class of its own |
+| `models/png-file.ts` | `PngFile`, a PNG file, which holds its one image |
+| `models/ico-file.ts` | `IcoFile`, a Windows icon file, which `IconContainers.ico` writes |
+| `models/icns-file.ts` | `IcnsFile`, a macOS icon file, which `IconContainers.icns` writes |
+| `models/icns-chunk.ts` | `IcnsChunk`, internal: one chunk of an `.icns` file, its type and its PNG, and its length with its header |
 | `services/icon-containers.ts` | `IconContainers`, which writes the `.ico` and `.icns` containers around PNG images |
 | `services/dock-icon.ts` | `DockIcon`, which draws an icon on the macOS dock grid with its shadow |
 | `services/svg-text.ts` | `SvgText`, the `fill` and `stroke` values of an SVG's text, whether it sets paint any other way, its shapes with no fill, and its text without the space between tags, which both builders use |
@@ -58,7 +62,7 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 - It fails with one line, the rule and the file, and no stack trace, for a source the builder refuses.
 - The built SVG is the source with the space between its tags removed.
 - Each icon's `AssetSource` also lists its `RasterFile`s: `icons/<icon>-<size>.png` at 16, 32, 48, 64, 128, 180, 256, 512 and 1024 px; `icons/<icon>.ico` with 16, 24, 32, 48, 64, 128 and 256 px; `icons/<icon>-favicon.ico` with 16, 32 and 48 px; `icons/<icon>-dock-<size>.png` at 512 and 1024 px; and `icons/<icon>.icns` with the dock images at 16 to 1024 px. Noldova's icon renders each size from the SVG built for it, so its edge stays one pixel.
-- The script renders each image's SVG in headless Chromium, through Playwright, at its size directly and never by scaling another size, and takes it as a PNG with a transparent background; `RasterFile.write` refuses images of any other sizes, and `IconContainers` writes each `.ico` as a 6-byte header, a 16-byte entry per size and each image's PNG, and each `.icns` as `icns`, its length and one chunk per image type, each holding its PNG.
+- The script renders each image's SVG in headless Chromium, through Playwright, at its size directly and never by scaling another size, and takes it as a PNG with a transparent background; the script's `SvgRenderer` owns the browser and its page, launches them, renders each SVG and closes them; `RasterFile.write` refuses images of any other sizes, `PngFile`, `IcoFile` and `IcnsFile` each write their own format, and `IconContainers` writes each `.ico` as a 6-byte header, a 16-byte entry per size and each image's PNG, and each `.icns` as `icns`, its length and one chunk per image type, each holding its PNG.
 - `DockIcon` follows Apple's macOS icon grid: on a 1024 canvas the tile is 824 wide, inset by 100, with corners of 112 / 512 of its width, over a shadow of the same tile, 10 lower, black at 30 % and blurred by 5; the icon itself is drawn unfiltered, so its colours stay exact.
 - Chromium's rasteriser differs a little between operating systems, so a PNG's bytes may differ between them; the tests check each PNG's size, its transparent corners and its tile's colour, and the package is packed and published from Linux.
 - The tests check that each icon and logo the installed package ships equals what its source builds now, so a source changed after a build, or a shipped file changed by hand, fails them.

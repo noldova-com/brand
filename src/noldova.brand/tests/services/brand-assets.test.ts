@@ -80,22 +80,16 @@ export class BrandAssetsTests {
       const tile = BrandAssetsTests.tileOf(asset.path);
       for (const file of asset.rasterFiles.filter(t => t.format === RasterFormat.Png)) {
         const [image] = file.images;
-        const size = image?.size ?? 0;
-        const pixels = new PngPixels(await BrandAssetsTests.shippedAsync(file.path));
-        const isDock = file.path.includes("-dock-");
-        const start = isDock ? Math.round(size * DockIcon.inset / DockIcon.canvas) : 0;
-        const extent = isDock ? new DockIcon().tileAt(size) : size;
-
-        Assert.areEqual(`${size}x${size}`, `${pixels.width}x${pixels.height}`, file.path);
-        Assert.isTrue((pixels.at(0, 0)[3] ?? 255) < BrandAssetsTests.CLEAR_ALPHA, file.path);
-        Assert.areEqual(tile, BrandAssetsTests.hex(pixels.at(start + Math.round(extent * 0.12), Math.round(size / 2))), file.path);
+        const png = new PngPixels(await BrandAssetsTests.shippedAsync(file.path));
+        BrandAssetsTests.checkImage(png, image?.size ?? 0, tile, file.path.includes("-dock-"), file.path);
       }
     }
   }
 
   @TestMethod
-  public async shipsEachIcoAndIcnsHoldingItsSizesAsPngs(): Promise<void> {
+  public async shipsEachIcoAndIcnsHoldingItsSizesAsPngsWithTransparentCornersAndTheTileBetweenThem(): Promise<void> {
     for (const asset of new BrandAssets().sources()) {
+      const tile = BrandAssetsTests.tileOf(asset.path);
       for (const file of asset.rasterFiles.filter(t => t.format !== RasterFormat.Png)) {
         const bytes = await BrandAssetsTests.shippedAsync(file.path);
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -104,6 +98,7 @@ export class BrandAssetsTests {
           const found = sizes.map((_, index) => {
             const entry = 6 + 16 * index;
             const png = new PngPixels(bytes.subarray(view.getUint32(entry + 12, true), view.getUint32(entry + 12, true) + view.getUint32(entry + 8, true)));
+            BrandAssetsTests.checkImage(png, png.width, tile, false, `${file.path} ${png.width}`);
 
             return `${bytes[entry] === 0 ? 256 : bytes[entry]}=${png.width}`;
           });
@@ -115,6 +110,7 @@ export class BrandAssetsTests {
           const found: string[] = [];
           for (let offset = 8; offset < bytes.length; offset += view.getUint32(offset + 4)) {
             const png = new PngPixels(bytes.subarray(offset + 8, offset + view.getUint32(offset + 4)));
+            BrandAssetsTests.checkImage(png, png.width, tile, true, `${file.path} ${png.width}`);
             found.push(`${String.fromCharCode(...bytes.subarray(offset, offset + 4))}=${png.width}`);
           }
 
@@ -160,6 +156,17 @@ export class BrandAssetsTests {
       "logos/ must hold exactly logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, one source for each, "
         + "but holds logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg.",
       missing.message);
+  }
+
+  private static checkImage(pixels: PngPixels, size: number, tile: string, isDock: boolean, label: string): void {
+    const start = isDock ? size * DockIcon.inset / DockIcon.canvas : 0;
+    const extent = isDock ? new DockIcon().tileAt(size) : size;
+    const middle = Math.round(size / 2);
+
+    Assert.areEqual(`${size}x${size}`, `${pixels.width}x${pixels.height}`, label);
+    Assert.isTrue((pixels.at(0, 0)[3] ?? 255) < BrandAssetsTests.CLEAR_ALPHA, label);
+    Assert.areEqual(tile, BrandAssetsTests.hex(pixels.at(Math.ceil(start + extent * 0.06), middle)), label);
+    Assert.areEqual(isDock, (pixels.at(Math.floor(start / 2), middle)[3] ?? 255) < BrandAssetsTests.CLEAR_ALPHA, label);
   }
 
   private static async shippedAsync(path: string): Promise<Uint8Array> {

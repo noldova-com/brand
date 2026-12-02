@@ -699,13 +699,13 @@ export declare class RasterImage {
 }
 
 /**
- * One PNG, ICO or ICNS file the package ships, rendered from an icon's source.
+ * One PNG, ICO or ICNS file the package ships, rendered from an icon's source; each format is a class of its own.
  */
-export declare class RasterFile {
+export declare abstract class RasterFile {
   /**
    * The file's format.
    */
-  public readonly format: RasterFormat;
+  public abstract readonly format: RasterFormat;
 
   /**
    * The images the file holds, in the order it holds them.
@@ -718,20 +718,19 @@ export declare class RasterFile {
   public readonly path: string;
 
   /**
-   * Makes a rendered file from its path, format and images.
+   * Makes a rendered file from its path and images.
    *
    * @param path The file's path inside this package.
-   * @param format The file's format.
    * @param images The images the file holds; a PNG holds one.
    *
    * @example
    * ```ts
-   * import { RasterFile, RasterFormat, RasterImage } from "@noldova/brand";
+   * import { PngFile, RasterImage } from "@noldova/brand";
    *
-   * const file = new RasterFile("icons/a-16.png", RasterFormat.Png, [new RasterImage(16, (source: string) => source)]);
+   * const file = new PngFile("icons/a-16.png", [new RasterImage(16, (source: string) => source)]);
    * ```
    */
-  public constructor(path: string, format: RasterFormat, images: readonly RasterImage[]);
+  public constructor(path: string, images: readonly RasterImage[]);
 
   /**
    * Writes the file from its rendered images.
@@ -745,13 +744,80 @@ export declare class RasterFile {
    * ```ts
    * import { readFile } from "node:fs/promises";
    *
-   * import { RasterFile, RasterFormat, RasterImage, RenderedImage } from "@noldova/brand";
+   * import { PngFile, RasterImage, RenderedImage } from "@noldova/brand";
    *
-   * const file = new RasterFile("icons/a-16.png", RasterFormat.Png, [new RasterImage(16, (source: string) => source)]);
+   * const file = new PngFile("icons/a-16.png", [new RasterImage(16, (source: string) => source)]);
    * const bytes = file.write([new RenderedImage(16, new Uint8Array(await readFile("a-16.png")))]);
    * ```
    */
   public write(rendered: readonly RenderedImage[]): Uint8Array;
+
+  /**
+   * Puts the rendered images, already checked against {@link RasterFile.images}, in the file's format.
+   *
+   * @param rendered The rendered images, in the order and sizes of {@link RasterFile.images}.
+   * @returns The file's bytes.
+   * @throws {@link BrandException} synchronously, when the format can't hold the images.
+   *
+   * @example
+   * ```ts
+   * import { RasterFile, RasterFormat, RenderedImage } from "@noldova/brand";
+   *
+   * class FirstImageFile extends RasterFile {
+   *   public readonly format: RasterFormat = RasterFormat.Png;
+   *
+   *   protected contain(rendered: readonly RenderedImage[]): Uint8Array {
+   *     return rendered.reduce((_bytes, t) => t.png, new Uint8Array());
+   *   }
+   * }
+   * ```
+   */
+  protected abstract contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * A PNG file: one image.
+ */
+export declare class PngFile extends RasterFile {
+  /**
+   * {@inheritDoc RasterFile.format}
+   */
+  public readonly format: RasterFormat;
+
+  /**
+   * {@inheritDoc RasterFile.contain}
+   */
+  protected contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * A Windows icon file, written by {@link IconContainers.ico}.
+ */
+export declare class IcoFile extends RasterFile {
+  /**
+   * {@inheritDoc RasterFile.format}
+   */
+  public readonly format: RasterFormat;
+
+  /**
+   * {@inheritDoc RasterFile.contain}
+   */
+  protected contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * A macOS icon file, written by {@link IconContainers.icns}.
+ */
+export declare class IcnsFile extends RasterFile {
+  /**
+   * {@inheritDoc RasterFile.format}
+   */
+  public readonly format: RasterFormat;
+
+  /**
+   * {@inheritDoc RasterFile.contain}
+   */
+  protected contain(rendered: readonly RenderedImage[]): Uint8Array;
 }
 
 /**

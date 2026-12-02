@@ -7,7 +7,7 @@
  */
 
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { AssetSource, BuiltFile, RasterFile, RasterFormat, RasterImage } from "@noldova/brand";
+import { AssetSource, BuiltFile, PngFile, RasterImage } from "@noldova/brand";
 
 @TestClass
 export class AssetSourceTests {
@@ -24,7 +24,7 @@ export class AssetSourceTests {
 
   @TestMethod
   public keepsItsRasterFilesOrNoneWhenLeftOut(): void {
-    const rasterFile = new RasterFile("icons/a-16.png", RasterFormat.Png, [new RasterImage(16, (source: string) => source)]);
+    const rasterFile = new PngFile("icons/a-16.png", [new RasterImage(16, (source: string) => source)]);
 
     Assert.areEqual(0, new AssetSource("icons", "icons/a.svg", []).rasterFiles.length);
     Assert.areEqual(rasterFile, new AssetSource("icons", "icons/a.svg", [], [rasterFile]).rasterFiles[0]);

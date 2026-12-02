@@ -9,13 +9,15 @@
 import { App } from "../enums/app.js";
 import { Background } from "../enums/background.js";
 import { Logo } from "../enums/logo.js";
-import { RasterFormat } from "../enums/raster-format.js";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { AppIcons } from "../models/app-icons.js";
 import { AssetSource } from "../models/asset-source.js";
 import { BuiltFile } from "../models/built-file.js";
 import { Logos } from "../models/logos.js";
 import { NoldovaIcon } from "../models/noldova-icon.js";
+import { IcnsFile } from "../models/icns-file.js";
+import { IcoFile } from "../models/ico-file.js";
+import { PngFile } from "../models/png-file.js";
 import { RasterFile } from "../models/raster-file.js";
 import { RasterImage } from "../models/raster-image.js";
 import { Resources } from "../resources.js";
@@ -73,14 +75,14 @@ export class BrandAssets {
     const dockImages = (sizes: readonly number[]): RasterImage[] => sizes.map(size => new RasterImage(size, (source: string) => dock.build(buildAt(source, dock.tileAt(size)))));
     const files: RasterFile[] = [];
     for (const size of BrandAssets.PNG_SIZES)
-      files.push(new RasterFile(Resources.formatPngFile(name, size), RasterFormat.Png, images([size])));
+      files.push(new PngFile(Resources.formatPngFile(name, size), images([size])));
 
     for (const size of BrandAssets.DOCK_SIZES)
-      files.push(new RasterFile(Resources.formatDockPngFile(name, size), RasterFormat.Png, dockImages([size])));
+      files.push(new PngFile(Resources.formatDockPngFile(name, size), dockImages([size])));
 
-    files.push(new RasterFile(Resources.formatIcoFile(name), RasterFormat.Ico, images(BrandAssets.ICO_SIZES)));
-    files.push(new RasterFile(Resources.formatFaviconFile(name), RasterFormat.Ico, images(BrandAssets.FAVICON_SIZES)));
-    files.push(new RasterFile(Resources.formatIcnsFile(name), RasterFormat.Icns, dockImages(BrandAssets.ICNS_SIZES)));
+    files.push(new IcoFile(Resources.formatIcoFile(name), images(BrandAssets.ICO_SIZES)));
+    files.push(new IcoFile(Resources.formatFaviconFile(name), images(BrandAssets.FAVICON_SIZES)));
+    files.push(new IcnsFile(Resources.formatIcnsFile(name), dockImages(BrandAssets.ICNS_SIZES)));
 
     return files;
   }
