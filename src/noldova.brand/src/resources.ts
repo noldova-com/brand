@@ -8,6 +8,7 @@
 
 export class Resources {
   public static readonly browserName: string = "Browser";
+  public static readonly commanderName: string = "Commander";
   public static readonly commitlineName: string = "Commitline";
   public static readonly currentColour: string = "currentColor";
   public static readonly desktopName: string = "Desktop";
@@ -19,8 +20,10 @@ export class Resources {
   public static readonly noldovaName: string = "Noldova";
   public static readonly quote: string = "\"";
   public static readonly slash: string = "/";
+  public static readonly svgEnd: string = "</svg>";
   public static readonly svgViewBoxStart: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"";
   public static readonly tagJoin: string = "><";
+  public static readonly tagEnd: string = ">";
   public static readonly teamRunName: string = "TeamRun";
   public static readonly terminalName: string = "Terminal";
 
@@ -58,6 +61,49 @@ export class Resources {
 
   public static formatSizedIconFile(file: string, size: number): string {
     return `icons/${file}-${size}.svg`;
+  }
+
+  public static formatDockIcon(canvas: number, inset: number, tile: number, radius: number, children: string): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas} ${canvas}"><defs><filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">`
+      + `<feGaussianBlur stdDeviation="5"/></filter></defs>`
+      + `<rect x="${inset}" y="${inset + 10}" width="${tile}" height="${tile}" rx="${radius}" fill="#000000" fill-opacity="0.3" filter="url(#shadow)"/>`
+      + `<svg x="${inset}" y="${inset}" width="${tile}" height="${tile}" viewBox="0 0 512 512">${children}</svg></svg>`;
+  }
+
+  public static formatPngFile(name: string, size: number): string {
+    return `icons/${name}-${size}.png`;
+  }
+
+  public static formatDockPngFile(name: string, size: number): string {
+    return `icons/${name}-dock-${size}.png`;
+  }
+
+  public static formatIcoFile(name: string): string {
+    return `icons/${name}.ico`;
+  }
+
+  public static formatFaviconFile(name: string): string {
+    return `icons/${name}-favicon.ico`;
+  }
+
+  public static formatIcnsFile(name: string): string {
+    return `icons/${name}.icns`;
+  }
+
+  public static formatNotAnIcoSize(size: string): string {
+    return `An ICO file holds images from 1 to 256 pixels wide, not ${size}.`;
+  }
+
+  public static formatNotAnIcnsSize(size: string, sizes: string): string {
+    return `An ICNS file holds images of ${sizes} pixels, not ${size}.`;
+  }
+
+  public static formatRenderedSizes(path: string, expected: string, found: string): string {
+    return `${path} is built from images of ${expected} pixels, but was given ${found}.`;
+  }
+
+  public static formatNotOnePng(path: string, count: string): string {
+    return `${path} is one PNG image, but was given ${count}.`;
   }
 
   public static formatFolderFile(folder: string, file: string): string {

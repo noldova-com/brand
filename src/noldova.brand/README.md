@@ -43,6 +43,7 @@ The package holds each app's icon, a white glyph on a rounded tile in its group'
 | `App.TeamRun` | Agents | `icons/teamrun.svg` |
 | `App.Commitline` | Developer tools | `icons/commitline.svg` |
 | `App.Terminal` | Developer tools | `icons/terminal.svg` |
+| `App.Commander` | Developer tools | `icons/commander.svg` |
 | `App.Desktop` | Platform | `icons/desktop.svg` |
 | `App.Browser` | Platform | `icons/browser.svg` |
 
@@ -66,6 +67,19 @@ An Angular app copies the icons into its build as assets in `angular.json`, and 
 ```html
 <img src="icons/teamrun.svg" alt="TeamRun" width="32" height="32">
 ```
+
+Beside each SVG, the package ships the same icon in the formats a platform or a site needs, each size rendered from the SVG directly:
+
+| File | Sizes | For |
+|---|---|---|
+| `icons/<app>-<size>.png` | 16, 32, 48, 64, 128, 180, 256, 512 and 1024 px | Linux, an app's window and About box, and a site's PNG favicon (32) and touch icon (180) |
+| `icons/<app>.ico` | 16, 24, 32, 48, 64, 128 and 256 px in one file | Windows |
+| `icons/<app>-favicon.ico` | 16, 32 and 48 px in one file | A site's `favicon.ico` |
+| `icons/<app>-dock-<size>.png` | 512 and 1024 px | The macOS dock, on Apple's icon grid: the tile 824 of 1024 px wide, with a margin and the shadow the grid draws |
+| `icons/<app>.icns` | 16 to 1024 px of the dock image | A macOS app bundle |
+
+`<app>` is the `App` value, or `noldova` for Noldova's own icon, whose sizes are rendered from the SVG built for each, so its edge stays one pixel wide.
+Keep the tile's corners transparent, as the files have them; never put a PNG on a square of colour of its own.
 
 Each icon is built from its one source in the repository's `icons/` folder; never edit or redraw a built icon.
 `IconBuilder` is what builds them: it checks a source and returns the icon the package ships, and an app never needs it.

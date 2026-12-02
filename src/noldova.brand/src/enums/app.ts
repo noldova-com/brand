@@ -11,5 +11,6 @@ export enum App {
   Commitline = "commitline",
   Desktop = "desktop",
   Terminal = "terminal",
+  Commander = "commander",
   Browser = "browser"
 }
