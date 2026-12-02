@@ -21,7 +21,8 @@ Every app icon is a white glyph on a rounded square in its group's colour, the s
 
 ## Logos
 
-`logos/` holds one SVG source for each logo: the Noldova, TeamRun and Commitline wordmarks; Noldova's one symbol is its icon, `icons/noldova.svg`.
+`logos/` holds one SVG source for each logo: the Noldova, TeamRun, Commitline and Commander wordmarks; Noldova's one symbol is its icon, `icons/noldova.svg`.
+The wordmarks are set in Noldova Sans Rounded, our own typeface, derived from Inter under the SIL Open Font License 1.1; its source is in [`fonts/noldova-sans-rounded/`](fonts/noldova-sans-rounded), with the licence.
 Each is drawn in one colour, and the build makes a file for dark backgrounds, in white `#ffffff`, and one for light backgrounds, in `#3b3b3b`.
 
 - **Clear space:** keep at least the height of a logo's capital letters, such as the "N" of Noldova, clear on every side of it, as [TRADEMARKS.md](TRADEMARKS.md) says, with no text, edge or other mark inside it.
@@ -50,6 +51,12 @@ After the compile, the build checks each source in `icons/` and `logos/` and wri
 Before the build, `npm run build` type-checks the build script in `src/noldova.brand/scripts/` against the package's code.
 `npm test` compiles and runs the package's tests and fails unless they cover all of its source.
 
+```bash
+npm run wordmarks
+```
+
+After `npm run build`, `npm run wordmarks` sets each wordmark in Noldova Sans Rounded and writes its source in `logos/`; a test fails when a source isn't what it sets, so a change to the font's source or a wordmark's layout lands with the sources it writes.
+
 ## Checks
 
 Every pull request into `main` must pass its checks before it merges.
@@ -57,12 +64,12 @@ Every pull request into `main` must pass its checks before it merges.
 | Check | What it verifies |
 |---|---|
 | Check / Linked issue | `.github/workflows/require-linked-issue.yml`, the "PR" workflow: the PR description has a standalone `Issue: #N`, `Issue #N` or closing reference, such as `Closes #N`, that names an issue in this repository. |
-| Build and test / Linux x64, Windows x64, macOS arm64 | `.github/workflows/build-and-test.yml`, the "Build and test" workflow, calls `.github`'s shared `build-and-test.yml`, with one job for each of these targets, and on a push to `main` also for Linux arm64, Windows arm64 and macOS x64; on each: the Node.js and npm versions are the shared settings' ones; every tracked text file uses LF line endings and ends with one newline; `npm run build` builds the package, so each shipped icon and logo is built from its source, each logo's source draws in one colour, each icon's source draws the tile in its app's group colour, and every colour of its glyph keeps at least 3:1 contrast on that tile; `npm test` runs every test with the coverage gate, among them that `icons/` and `logos/` hold one source for each app, Noldova's icon and each logo, and that each icon and logo the installed package ships equals what its source builds; the build and the tests leave every tracked file unchanged; on Linux x64 a second build packs byte-identical archives; and the archives pass the release's check. |
+| Build and test / Linux x64, Windows x64, macOS arm64 | `.github/workflows/build-and-test.yml`, the "Build and test" workflow, calls `.github`'s shared `build-and-test.yml`, with one job for each of these targets, and on a push to `main` also for Linux arm64, Windows arm64 and macOS x64; on each: the Node.js and npm versions are the shared settings' ones; every tracked text file uses LF line endings and ends with one newline; `npm run build` builds the package, so each shipped icon and logo is built from its source, each logo's source draws in one colour, each icon's source draws the tile in its app's group colour, and every colour of its glyph keeps at least 3:1 contrast on that tile; `npm test` runs every test with the coverage gate, among them that `icons/` and `logos/` hold one source for each app, Noldova's icon and each logo, that each wordmark's source is what Noldova Sans Rounded sets, and that each icon and logo the installed package ships equals what its source builds; the build and the tests leave every tracked file unchanged; on Linux x64 a second build packs byte-identical archives; and the archives pass the release's check. |
 | Build and test / All targets | Passes only when every target's job passes. |
 
 The coverage gate has no exclusions: every line, branch and function of the package's source is covered.
 `build.json`'s `testTimeoutMilliseconds`, the suite's hang limit, is 30000: a test that reaches it fails, named with what it waited for.
-The slowest test, `IconBuilderTests.shipsEachIconAsItsSourceBuilds`, took 4 to 10 ms on the Linux, Mac and Windows test machines, so the limit is far above three times it.
+The slowest test, `WordmarkSetterTests.holdsEachWordmarkSourceAsTheFontSetsIt`, which sets all four wordmarks, took 39 to 99 ms on the Linux, Mac and Windows test machines, so the limit is far above three times it.
 
 ## License
 

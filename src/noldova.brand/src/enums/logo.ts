@@ -9,5 +9,6 @@
 export enum Logo {
   NoldovaWordmark = "noldova-wordmark",
   TeamRunWordmark = "teamrun-wordmark",
-  CommitlineWordmark = "commitline-wordmark"
+  CommitlineWordmark = "commitline-wordmark",
+  CommanderWordmark = "commander-wordmark"
 }

@@ -1,0 +1,108 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
+import { Glyph, GlyphRounder, Point, Segment } from "@noldova/brand";
+
+@TestClass
+export class GlyphRounderTests {
+  @TestMethod
+  public keepsTheRadiiItWasMadeWith(): void {
+    const rounder = new GlyphRounder(75, 18);
+
+    Assert.areEqual(75, rounder.outerRadius);
+    Assert.areEqual(18, rounder.innerRadius);
+  }
+
+  @TestMethod
+  public roundsEachOuterCornerOfACounterClockwiseSquareWithAQuarterCircle(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon([[0, 0], [400, 0], [400, 400], [0, 400]]));
+    const [contour = []] = rounded.contours;
+
+    Assert.areEqual(8, contour.length);
+    Assert.areEqual(
+      JSON.stringify(["line 75 0 | 75 0 | 325 0 | 325 0", "curve 325 0 | 366.421 0 | 400 33.579 | 400 75"]),
+      JSON.stringify(contour.slice(0, 2).map(t => GlyphRounderTests.text(t))));
+    Assert.areEqual(JSON.stringify(["curve 0 75 | 0 33.579 | 33.579 0 | 75 0"]), JSON.stringify(contour.slice(7).map(t => GlyphRounderTests.text(t))));
+  }
+
+  @TestMethod
+  public roundsAClockwiseSquareTheSameWay(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon([[0, 0], [0, 400], [400, 400], [400, 0]]));
+
+    Assert.areEqual(
+      JSON.stringify(["line 0 75 | 0 75 | 0 325 | 0 325", "curve 0 325 | 0 366.421 | 33.579 400 | 75 400"]),
+      JSON.stringify(rounded.contours.flat().slice(0, 2).map(t => GlyphRounderTests.text(t))));
+  }
+
+  @TestMethod
+  public roundsAStemsSquareEndIntoAHalfCircle(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon([[0, 0], [150, 0], [150, 700], [0, 700]]));
+
+    Assert.areEqual(
+      JSON.stringify(["line 75 0 | 75 0 | 75 0 | 75 0", "curve 75 0 | 116.421 0 | 150 33.579 | 150 75"]),
+      JSON.stringify(rounded.contours.flat().slice(0, 2).map(t => GlyphRounderTests.text(t))));
+  }
+
+  @TestMethod
+  public roundsAnInnerCornerWithTheInnerRadiusAndShortensACornerWhoseSideIsShort(): void {
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon([[0, 0], [300, 0], [300, 100], [100, 100], [100, 300], [0, 300]]));
+
+    Assert.isTrue(rounded.contours.flat().map(t => GlyphRounderTests.text(t)).includes("line 250 100 | 250 100 | 118 100 | 118 100"));
+  }
+
+  @TestMethod
+  public turnsTheShortFootOfAVIntoOneRoundTipOnItsBaseline(): void {
+    for (const corners of [[[-100, 300], [-20, 0], [20, 0], [100, 300]], [[100, 300], [20, 0], [-20, 0], [-100, 300]]]) {
+      const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon(corners));
+      const lowest = Math.min(...rounded.contours.flat().flatMap(t => [0, 0.25, 0.5, 0.75, 1].map(share => t.at(share).y)));
+
+      Assert.areEqual(6, rounded.contours.flat().length);
+      Assert.areEqual("0.000000", Math.abs(lowest).toFixed(6));
+    }
+  }
+
+  @TestMethod
+  public makesASmallCornerCurveBetweenTwoLinesASharpCornerBeforeRoundingIt(): void {
+    const rounder = new GlyphRounder(75, 18);
+    const softened = new Glyph([[
+      Segment.line(new Point(0, 0), new Point(390, 0)),
+      Segment.curve(new Point(390, 0), new Point(395, 0), new Point(400, 5), new Point(400, 10)),
+      Segment.line(new Point(400, 10), new Point(400, 400)),
+      Segment.line(new Point(400, 400), new Point(0, 400)),
+      Segment.line(new Point(0, 400), new Point(0, 0))
+    ]]);
+
+    Assert.areEqual(
+      JSON.stringify(rounder.round(GlyphRounderTests.polygon([[0, 0], [400, 0], [400, 400], [0, 400]])).contours.flat().map(t => GlyphRounderTests.text(t))),
+      JSON.stringify(rounder.round(softened).contours.flat().map(t => GlyphRounderTests.text(t))));
+  }
+
+  @TestMethod
+  public keepsALongCurveAndTheSmoothJoinsAtItsEnds(): void {
+    const bowl = new Glyph([[
+      Segment.line(new Point(0, 0), new Point(100, 0)),
+      Segment.curve(new Point(100, 0), new Point(200, 0), new Point(200, 200), new Point(100, 200)),
+      Segment.line(new Point(100, 200), new Point(0, 200)),
+      Segment.line(new Point(0, 200), new Point(0, 0))
+    ]]);
+
+    const rounded = new GlyphRounder(75, 18).round(bowl).contours.flat().map(t => GlyphRounderTests.text(t));
+
+    Assert.isTrue(rounded.includes("curve 100 0 | 200 0 | 200 200 | 100 200"));
+  }
+
+  private static polygon(corners: readonly (readonly number[])[]): Glyph {
+    const points = corners.map(([x = 0, y = 0]) => new Point(x, y));
+    return new Glyph([points.map((point, index) => Segment.line(point, points[(index + 1) % points.length] ?? point))]);
+  }
+
+  private static text(segment: Segment): string {
+    return `${segment.kind} ${[segment.start, segment.control1, segment.control2, segment.end].map(t => `${Number(t.x.toFixed(3))} ${Number(t.y.toFixed(3))}`).join(" | ")}`;
+  }
+}

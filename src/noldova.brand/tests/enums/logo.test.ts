@@ -12,9 +12,9 @@ import { Logo } from "@noldova/brand";
 @TestClass
 export class LogoTests {
   @TestMethod
-  public namesTheThreeWordmarksByTheirSourceFileNames(): void {
+  public namesTheFourWordmarksByTheirSourceFileNames(): void {
     Assert.areEqual(
-      JSON.stringify(["noldova-wordmark", "teamrun-wordmark", "commitline-wordmark"]),
+      JSON.stringify(["noldova-wordmark", "teamrun-wordmark", "commitline-wordmark", "commander-wordmark"]),
       JSON.stringify(Object.values(Logo)));
   }
 }

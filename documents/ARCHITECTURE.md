@@ -11,7 +11,8 @@ This document holds only what is this repository's own.
 |---|---|---|
 | `icons/` | One SVG source for each app's icon, named after its `App` value, such as `icons/teamrun.svg`, and Noldova's own, `icons/noldova.svg` | Reserved: Noldova's trademarks, as `LICENSE` and `TRADEMARKS.md` say |
 | `logos/` | One SVG source for each logo, named after its `Logo` value, such as `logos/noldova-wordmark.svg` | Reserved, as `icons/` |
-| `src/noldova.brand/` | The `@noldova/brand` package: the apps, the groups, the group colours and the code that checks and builds the icons | MIT |
+| `fonts/noldova-sans-rounded/` | `glyphs.json`, the outlines of Noldova Sans Bold's capitals that the wordmarks use, from Inter, and `OFL.txt`, their licence with the Inter Project Authors' and Noldova's copyright notices | SIL Open Font License 1.1 |
+| `src/noldova.brand/` | The `@noldova/brand` package: the apps, the groups, the group colours, the code that checks and builds the icons, and the code that sets the wordmarks | MIT |
 | `build.json`, `package.json`, `.github/` | The build and the checks | MIT |
 
 The package ships the icons and logos it builds from `icons/` and `logos/`; every file built from a source is reserved as its source is.
@@ -33,6 +34,15 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 | `models/built-file.ts` | `BuiltFile`, one file the package ships and the function that builds it from its source |
 | `models/asset-source.ts` | `AssetSource`, one source in `icons/` or `logos/` and the `BuiltFile`s built from it |
 | `services/brand-assets.ts` | `BrandAssets`, the build's plan: the source folders, every `AssetSource`, and the check that a folder holds exactly its sources |
+| `enums/segment-kind.ts` | `SegmentKind`, a line or a curve |
+| `models/point.ts` | `Point`, a point or a direction in a glyph's units |
+| `models/segment.ts` | `Segment`, a line or a cubic Bézier curve of a contour: its length, directions, points, split and the share at a distance |
+| `models/glyph.ts` | `Glyph`, a glyph's contours, their area, the glyph's ink extent and the glyph turned over |
+| `models/wordmark-layout.ts` | `WordmarkLayout`, a wordmark's letters, the gap before each, its view box and its baseline |
+| `models/wordmarks.ts` | `Wordmarks`, each wordmark's layout and their cap height, written in this file and nowhere else |
+| `services/glyph-rounder.ts` | `GlyphRounder`, which rounds a glyph's corners and stroke ends |
+| `services/noldova-sans-rounded.ts` | `NoldovaSansRounded`, which reads the font's source and gives each letter rounded, the "A" as the "V" turned over |
+| `services/wordmark-setter.ts` | `WordmarkSetter`, which sets a wordmark's source in the font |
 | `services/svg-text.ts` | `SvgText`, the `fill` and `stroke` values of an SVG's text, whether it sets paint any other way, its shapes with no fill, and its text without the space between tags, which both builders use |
 | `exceptions/brand.exception.ts` | `BrandException`, a source that breaks a rule |
 
@@ -40,6 +50,9 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 - An icon's source is a 512 by 512 SVG: its `<svg>` tag carries the app's name as `aria-label`; its tile is `<rect width="512" height="512" rx="112" fill="<group colour>"/>`; its glyph is drawn in white, with `stroke-width="32"` and round caps and joins, as the sources here are.
 - `IconBuilder` refuses a source whose `<svg>` tag isn't that one, whose tile isn't in its app's group colour, or whose glyph uses a `fill` or `stroke` that is neither `none` nor a colour with at least 3:1 contrast on the tile, by WCAG's relative luminance.
 - Noldova's icon belongs to no group: its tile is white, `<rect width="512" height="512" rx="112" fill="#ffffff"/>`, with an edge, a `#e0e0e0` stroke on a `<rect>` that the source draws for 512 px, 1 unit wide and inset by half a unit; its glyph is the wordmark's "N" in the logos' on-light `#3b3b3b`, 216 units tall and centred, about as tall as the apps' glyphs. `IconBuilder.buildNoldova` checks it as `build` checks an app's, the glyph's contrast against white included, and redraws the edge for the size it builds, 512 / size units wide and inset by half that, so the edge is one device pixel wide and wholly inside the tile; the build writes `icons/noldova.svg` for 512 px and `icons/noldova-<size>.svg` for 16, 32, 64 and 256 px.
+- The wordmarks are set in Noldova Sans Rounded, our derivative of Inter under the SIL Open Font License 1.1: the capitals of Noldova Sans Bold, Noldova's Inter derivative, from `fonts/noldova-sans-rounded/glyphs.json`, rounded by `GlyphRounder` with an outer radius of 75 units of 1000, half a stem, and an inner one of 18. Its "A" is the "V" turned over, with no crossbar, as the wordmarks had it.
+- A wordmark's source in `logos/` is what `WordmarkSetter` sets: each letter scaled to a cap height of 190.844, on the baseline, the view box and, between each letter's ink and the next one's, the gap that the wordmarks had before, all in `Wordmarks`; Commander's takes the gap of a letter pair the others share, and 26.953, their median, for the rest. `npm run wordmarks`, after `npm run build`, writes every source from the built package, and a test fails when a source differs from what it sets, so a wordmark is never drawn by hand.
+- The OFL covers the font's source, not the wordmarks drawn with it, which are Noldova's trademarks; the font's name doesn't use Inter's, and the package ships neither the source nor a font file.
 - A logo's source starts with `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`, holds the name it reads as its `<title>`, and draws in `currentColor` alone; `LogoBuilder` refuses any other, and writes the background's ink, white on dark and `#3b3b3b`, the components' text colour, on light, in place of `currentColor`.
 - Both builders read paint only from `fill` and `stroke` attributes in double quotes, so they refuse a source that sets a colour any other way, by a `style` attribute, a `<style>` element, single quotes, `color` or `stop-color`, and a source that draws a shape, `<path>`, `<rect>`, `<circle>`, `<ellipse>`, `<polygon>`, `<polyline>` or `<text>`, with no `fill` on itself or an ancestor, which SVG paints black; a stroked shape says `fill="none"`.
 - A new app gets its `App` value, its name and group in `AppIcons`, and its source in `icons/`, in one change; a group's colour changes only by the Owner's decision.

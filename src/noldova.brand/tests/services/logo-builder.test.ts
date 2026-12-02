@@ -19,7 +19,7 @@ export class LogoBuilderTests {
     const sources = (await readdir("logos")).sort();
 
     Assert.areEqual(
-      JSON.stringify(["commitline-wordmark.svg", "noldova-wordmark.svg", "teamrun-wordmark.svg"]),
+      JSON.stringify(["commander-wordmark.svg", "commitline-wordmark.svg", "noldova-wordmark.svg", "teamrun-wordmark.svg"]),
       JSON.stringify(sources));
   }
 

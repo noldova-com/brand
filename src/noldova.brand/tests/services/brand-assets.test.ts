@@ -33,7 +33,8 @@ export class BrandAssetsTests {
         "icons icons/noldova.svg: icons/noldova.svg icons/noldova-16.svg icons/noldova-32.svg icons/noldova-64.svg icons/noldova-256.svg",
         "logos logos/noldova-wordmark.svg: logos/noldova-wordmark-on-dark.svg logos/noldova-wordmark-on-light.svg",
         "logos logos/teamrun-wordmark.svg: logos/teamrun-wordmark-on-dark.svg logos/teamrun-wordmark-on-light.svg",
-        "logos logos/commitline-wordmark.svg: logos/commitline-wordmark-on-dark.svg logos/commitline-wordmark-on-light.svg"
+        "logos logos/commitline-wordmark.svg: logos/commitline-wordmark-on-dark.svg logos/commitline-wordmark-on-light.svg",
+        "logos logos/commander-wordmark.svg: logos/commander-wordmark-on-dark.svg logos/commander-wordmark-on-light.svg"
       ]),
       JSON.stringify(listed));
   }
@@ -61,17 +62,17 @@ export class BrandAssetsTests {
   public refusesAFolderWithAFileTooManyOrTooFew(): void {
     const assets = new BrandAssets();
     const extra = Assert.throws(
-      () => assets.checkFolder("logos", ["commitline-wordmark.svg", "noldova-wordmark.svg", "teamrun-wordmark.svg", "other.svg"]),
+      () => assets.checkFolder("logos", ["commander-wordmark.svg", "commitline-wordmark.svg", "noldova-wordmark.svg", "teamrun-wordmark.svg", "other.svg"]),
       BrandException);
     const missing = Assert.throws(() => assets.checkFolder("logos", ["noldova-wordmark.svg", "teamrun-wordmark.svg"]), BrandException);
 
     Assert.areEqual(
-      "logos/ must hold exactly logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, one source for each, "
-        + "but holds logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/other.svg, logos/teamrun-wordmark.svg.",
+      "logos/ must hold exactly logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, "
+        + "one source for each, but holds logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/other.svg, logos/teamrun-wordmark.svg.",
       extra.message);
     Assert.areEqual(
-      "logos/ must hold exactly logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, one source for each, "
-        + "but holds logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg.",
+      "logos/ must hold exactly logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, "
+        + "one source for each, but holds logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg.",
       missing.message);
   }
 }
