@@ -24,7 +24,8 @@ export class GposWriter {
   private static readonly NO_FEATURE: number = 0xffff;
   private static readonly PAIR_LOOKUP: number = 2;
   private static readonly PAIR_FORMAT: number = 1;
-  private static readonly SCRIPT_RECORDS_END: number = 14;
+  private static readonly SCRIPT_COUNT: number = 2;
+  private static readonly SCRIPT_RECORD: number = 6;
   private static readonly SUBTABLE_BUDGET: number = 60000;
   private static readonly SUBTABLE_HEADER: number = 14;
   private static readonly VERSION_MAJOR: number = 1;
@@ -165,7 +166,7 @@ export class GposWriter {
     scripts.uint16(Resources.gposScripts.length);
     Resources.gposScripts.forEach((tag, index) => {
       scripts.tag(tag);
-      scripts.uint16(GposWriter.SCRIPT_RECORDS_END + index * scriptBytes.length);
+      scripts.uint16(GposWriter.SCRIPT_COUNT + Resources.gposScripts.length * GposWriter.SCRIPT_RECORD + index * scriptBytes.length);
     });
     for (const _ of Resources.gposScripts)
       scripts.raw(scriptBytes);

@@ -73,7 +73,7 @@ The slowest test, `WordmarkSetterTests.holdsEachWordmarkSourceAsTheFontSetsIt`, 
 
 ## License
 
-The code is licensed under the MIT License. The icons and logos, and every file built from them, are not: [LICENSE](LICENSE) says which files each covers.
+The code is licensed under the MIT License. The icons and logos, and every file built from them, are not, and Noldova Sans Rounded's source and the font files built from it, `fonts/noldova-sans-rounded-bold.otf` and `.woff2` in the package, are licensed under the SIL Open Font License 1.1: [LICENSE](LICENSE) says which files each covers.
 
 ## Trademarks
 

@@ -1367,6 +1367,103 @@ export declare class NoldovaSansRounded {
 }
 
 /**
+ * Noldova Sans Rounded Bold's font files: their names and metadata, the paths the package ships them at, the glyphs they hold, and
+ * the last changes to the OpenType file a font writer makes from them.
+ *
+ * @remarks
+ * The build's script writes the OpenType file with opentype.js from {@link NoldovaSansRoundedFiles.glyphs} and these values, passes its
+ * bytes to {@link NoldovaSansRoundedFiles.finish}, writes the result and its WOFF2 with {@link Woff2Writer}, and copies the licence.
+ *
+ * @example
+ * ```ts
+ * import { readFile } from "node:fs/promises";
+ *
+ * import { NoldovaSansRounded, NoldovaSansRoundedFiles } from "@noldova/brand";
+ *
+ * const files = new NoldovaSansRoundedFiles(new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8")));
+ * const names = files.glyphs.map(t => t.name);
+ * ```
+ */
+export declare class NoldovaSansRoundedFiles {
+  /** The OS/2 selection flags of a bold font, `0x20`. */
+  public static readonly boldSelection: number;
+  /** The copyright notice: the Inter Project Authors' and Noldova's. */
+  public static readonly copyright: string;
+  /** When the font was made, in seconds since 1970, 2 December 2026; the files carry it as both their created and modified dates. */
+  public static readonly created: number;
+  /** The family name, `Noldova Sans Rounded`. */
+  public static readonly familyName: string;
+  /** The folder the package ships the font files in, `fonts`. */
+  public static readonly folder: string;
+  /** The licence line the font's names carry. */
+  public static readonly licence: string;
+  /** The path the package ships the licence at, `fonts/OFL.txt`. */
+  public static readonly licenceFile: string;
+  /** The licence's path in the repository, `fonts/noldova-sans-rounded/OFL.txt`. */
+  public static readonly licenceSource: string;
+  /** The licence's address, `https://openfontlicense.org`. */
+  public static readonly licenceUrl: string;
+  /** The manufacturer, `Noldova`. */
+  public static readonly manufacturer: string;
+  /** The path the package ships the OpenType file at, `fonts/noldova-sans-rounded-bold.otf`. */
+  public static readonly otfFile: string;
+  /** The style name, `Bold`. */
+  public static readonly styleName: string;
+  /** The version, `Version 1.000`. */
+  public static readonly version: string;
+  /** The weight class, 700. */
+  public static readonly weight: number;
+  /** The path the package ships the WOFF2 file at, `fonts/noldova-sans-rounded-bold.woff2`. */
+  public static readonly woff2File: string;
+  /** The font the files are made of. */
+  public readonly font: NoldovaSansRounded;
+
+  /**
+   * Makes the files' plan for a font.
+   *
+   * @param font The font, read from its source.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { NoldovaSansRounded, NoldovaSansRoundedFiles } from "@noldova/brand";
+   *
+   * const files = new NoldovaSansRoundedFiles(new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8")));
+   * ```
+   */
+  public constructor(font: NoldovaSansRounded);
+
+  /**
+   * The glyphs the files hold, in their glyph order: `.notdef`, a box as tall as the capitals with a hollow inside, then each
+   * character of the font, in code point order, rounded and named `uni` and its code point in four or more hexadecimal digits.
+   *
+   * @throws {@link BrandException} synchronously, when a character of the font is not one code point.
+   */
+  public get glyphs(): FontFileGlyph[];
+
+  /**
+   * Makes the last changes to the OpenType file a font writer made from {@link NoldovaSansRoundedFiles.glyphs}: marks `head` bold,
+   * sets its modified date to its created date, so two builds write the same bytes, and adds the font's kerning as `GPOS`.
+   *
+   * @param written The OpenType file's bytes.
+   * @returns The finished file.
+   * @throws {@link BrandException} synchronously, when the bytes aren't an OpenType file with a `head` table.
+   *
+   * @example
+   * ```ts
+   * import { readFile, writeFile } from "node:fs/promises";
+   *
+   * import { NoldovaSansRounded, NoldovaSansRoundedFiles } from "@noldova/brand";
+   *
+   * const files = new NoldovaSansRoundedFiles(new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8")));
+   * await writeFile("font.otf", files.finish(await readFile("written.otf")).toBytes());
+   * ```
+   */
+  public finish(written: Uint8Array): SfntFile;
+}
+
+/**
  * A character of {@link NoldovaSansRounded}: its advance and rounded glyph.
  *
  * @example
@@ -1402,6 +1499,44 @@ export declare class FontGlyph {
    * ```
    */
   public constructor(character: string, advance: number, glyph: Glyph);
+}
+
+/**
+ * A glyph as a font file holds it: its name, the characters it draws, its advance and its outline.
+ *
+ * @example
+ * ```ts
+ * import { FontFileGlyph, Glyph } from "@noldova/brand";
+ *
+ * const space = new FontFileGlyph("uni0020", [0x20], 248, new Glyph([]));
+ * ```
+ */
+export declare class FontFileGlyph {
+  /** Its PostScript name, such as `uni0041`, or `.notdef`. */
+  public readonly name: string;
+  /** The code points of the characters it draws; none for `.notdef`. */
+  public readonly codePoints: readonly number[];
+  /** How far the pen moves after it, in the font's units. */
+  public readonly advance: number;
+  /** Its outline, in the font's units. */
+  public readonly glyph: Glyph;
+
+  /**
+   * Makes a font file's glyph.
+   *
+   * @param name Its PostScript name.
+   * @param codePoints The code points of the characters it draws.
+   * @param advance How far the pen moves after it, in the font's units.
+   * @param glyph Its outline.
+   *
+   * @example
+   * ```ts
+   * import { FontFileGlyph, Glyph } from "@noldova/brand";
+   *
+   * const notdef = new FontFileGlyph(".notdef", [], 600, new Glyph([]));
+   * ```
+   */
+  public constructor(name: string, codePoints: readonly number[], advance: number, glyph: Glyph);
 }
 
 /**
@@ -1647,7 +1782,8 @@ export declare class GposWriter {
 }
 
 /**
- * Writes a font file as WOFF2: its tables unchanged, compressed as one Brotli stream by the compressor it is given.
+ * Writes a font file as WOFF2: its tables unchanged, compressed as one Brotli stream by the compressor it is given. Every table's
+ * transform is the null one, which is version 3 for `glyf` and `loca` and version 0 for the rest, so a TrueType font keeps its outlines as they are.
  *
  * @example
  * ```ts

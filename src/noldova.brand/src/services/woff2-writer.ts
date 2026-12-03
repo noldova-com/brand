@@ -13,6 +13,7 @@ import { Resources } from "../resources.js";
 export class Woff2Writer {
   private static readonly ARBITRARY_TAG: number = 63;
   private static readonly HEADER: number = 48;
+  private static readonly NULL_TRANSFORM: number = 0xc0;
   private static readonly RESERVED_FIELDS: number = 5;
   private static readonly SIGNATURE: number = 0x774f4632;
   private static readonly VERSION_MAJOR: number = 1;
@@ -33,7 +34,8 @@ export class Woff2Writer {
     const directory = new FontBytes();
     for (const table of tables) {
       const known = Resources.woff2Tags.indexOf(table.tag);
-      directory.uint8(known >= 0 ? known : Woff2Writer.ARBITRARY_TAG);
+      const transform = Resources.woff2TransformedTags.includes(table.tag) ? Woff2Writer.NULL_TRANSFORM : 0;
+      directory.uint8((known >= 0 ? known : Woff2Writer.ARBITRARY_TAG) | transform);
       if (known < 0)
         directory.tag(table.tag);
       directory.base128(table.data.length);

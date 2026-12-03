@@ -27,27 +27,27 @@ export class FontBytes {
   }
 
   public uint8(value: number): void {
-    FontBytes.check(value, 0, FontBytes.UINT8_MAX, "uint8");
+    FontBytes.check(value, 0, FontBytes.UINT8_MAX, Resources.uint8Name);
     this.bytes.push(value);
   }
 
   public uint16(value: number): void {
-    FontBytes.check(value, 0, FontBytes.UINT16_MAX, "uint16");
+    FontBytes.check(value, 0, FontBytes.UINT16_MAX, Resources.uint16Name);
     this.bytes.push(value >>> 8 & FontBytes.BYTE, value & FontBytes.BYTE);
   }
 
   public int16(value: number): void {
-    FontBytes.check(value, FontBytes.INT16_MIN, FontBytes.INT16_MAX, "int16");
+    FontBytes.check(value, FontBytes.INT16_MIN, FontBytes.INT16_MAX, Resources.int16Name);
     this.uint16(value < 0 ? value + FontBytes.UINT16_RANGE : value);
   }
 
   public uint32(value: number): void {
-    FontBytes.check(value, 0, FontBytes.UINT32_MAX, "uint32");
+    FontBytes.check(value, 0, FontBytes.UINT32_MAX, Resources.uint32Name);
     this.bytes.push(value >>> 24 & FontBytes.BYTE, value >>> 16 & FontBytes.BYTE, value >>> 8 & FontBytes.BYTE, value & FontBytes.BYTE);
   }
 
   public base128(value: number): void {
-    FontBytes.check(value, 0, FontBytes.UINT32_MAX, "UIntBase128");
+    FontBytes.check(value, 0, FontBytes.UINT32_MAX, Resources.base128Name);
     const groups: number[] = [];
     let rest = value;
     do {

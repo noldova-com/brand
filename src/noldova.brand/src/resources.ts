@@ -7,6 +7,7 @@
  */
 
 export class Resources {
+  public static readonly base128Name: string = "UIntBase128";
   public static readonly browserName: string = "Browser";
   public static readonly closePath: string = "Z";
   public static readonly commanderName: string = "Commander";
@@ -14,12 +15,25 @@ export class Resources {
   public static readonly currentColour: string = "currentColor";
   public static readonly desktopName: string = "Desktop";
   public static readonly emptyText: string = "";
+  public static readonly fontCopyright: string = "Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter). Copyright (c) 2026 Noldova, for Noldova Sans Rounded, derived from Inter through Noldova Sans.";
+  public static readonly fontFamilyName: string = "Noldova Sans Rounded";
+  public static readonly fontFolder: string = "fonts";
+  public static readonly fontLicence: string = "This Font Software is licensed under the SIL Open Font License, Version 1.1.";
+  public static readonly fontLicenceFile: string = "fonts/OFL.txt";
+  public static readonly fontLicenceSource: string = "fonts/noldova-sans-rounded/OFL.txt";
+  public static readonly fontLicenceUrl: string = "https://openfontlicense.org";
+  public static readonly fontManufacturer: string = "Noldova";
   public static readonly fontMetrics: readonly string[] = ["unitsPerEm", "ascender", "descender", "capHeight", "xHeight"];
+  public static readonly fontOtfFile: string = "fonts/noldova-sans-rounded-bold.otf";
   public static readonly fontSource: string = "fonts/noldova-sans-rounded/glyphs.json";
+  public static readonly fontStyleName: string = "Bold";
+  public static readonly fontVersion: string = "Version 1.000";
+  public static readonly fontWoff2File: string = "fonts/noldova-sans-rounded-bold.woff2";
   public static readonly gposScripts: readonly string[] = ["DFLT", "latn"];
   public static readonly gposTag: string = "GPOS";
   public static readonly headTag: string = "head";
   public static readonly iconsFolder: string = "icons";
+  public static readonly int16Name: string = "int16";
   public static readonly kernTag: string = "kern";
   public static readonly listJoin: string = ", ";
   public static readonly logosFolder: string = "logos";
@@ -28,6 +42,7 @@ export class Resources {
   public static readonly noldovaFileName: string = "noldova";
   public static readonly noldovaName: string = "Noldova";
   public static readonly noKerning: string = "A GPOS table needs at least one kerning pair.";
+  public static readonly notdefName: string = ".notdef";
   public static readonly quote: string = "\"";
   public static readonly slash: string = "/";
   public static readonly space: string = " ";
@@ -40,11 +55,15 @@ export class Resources {
   public static readonly terminalName: string = "Terminal";
   public static readonly turnedFromLetter: string = "V";
   public static readonly turnedLetter: string = "A";
+  public static readonly uint8Name: string = "uint8";
+  public static readonly uint16Name: string = "uint16";
+  public static readonly uint32Name: string = "uint32";
   public static readonly woff2Tags: readonly string[] = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf",
     "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern", "LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS",
     "GSUB", "EBSC", "JSTF", "MATH", "CBDT", "CBLC", "COLR", "CPAL", "SVG ", "sbix", "acnt", "avar", "bdat", "bloc", "bsln", "cvar", "fdsc",
     "feat", "fmtx", "fvar", "gvar", "hsty", "just", "lcar", "mort", "morx", "opbd", "prop", "trak", "Zapf", "Silf", "Glat", "Gloc", "Feat",
     "Sill"];
+  public static readonly woff2TransformedTags: readonly string[] = ["glyf", "loca"];
 
   public static formatIconFile(file: string): string {
     return `icons/${file}.svg`;
@@ -223,6 +242,14 @@ export class Resources {
 
   public static formatNotATag(tag: string): string {
     return `"${tag}" is not a table tag: a tag is four characters of one byte each.`;
+  }
+
+  public static formatGlyphName(codePoint: number): string {
+    return `uni${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
+  }
+
+  public static formatNotOneCodePoint(character: string): string {
+    return `A glyph in a font file is named after one character of one code point, not "${character}".`;
   }
 
   public static formatOutOfRange(kind: string, value: string): string {

@@ -32,6 +32,19 @@ export class Woff2WriterTests {
   }
 
   @TestMethod
+  public marksGlyfAndLocaWithTheNullTransformVersionThreeAndEveryOtherTableWithVersionZero(): void {
+    const font = new SfntFile(0x00010000, [
+      new SfntTable("glyf", new Uint8Array(8)),
+      new SfntTable("loca", new Uint8Array(4)),
+      new SfntTable("cmap", new Uint8Array(8))
+    ]);
+
+    const woff2 = new Woff2Writer(t => brotliCompressSync(t)).write(font);
+
+    Assert.areEqual("0,8,202,8,203,4", [...woff2.subarray(48, 54)].join(","));
+  }
+
+  @TestMethod
   public padsTheFileAfterItsCompressedDataToFourBytes(): void {
     const font = Woff2WriterTests.font();
 

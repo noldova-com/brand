@@ -16,7 +16,7 @@ declare module "opentype.js" {
 
   export interface GlyphOptions {
     name: string;
-    unicode?: number;
+    unicode?: number | undefined;
     advanceWidth: number;
     path: Path;
   }
