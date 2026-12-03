@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version; other pull requests don't edit this file.
 
+## 0.0.2
+
+- Each app's tray icon ships in four states, idle, unread, running and both, at `icons/tray/<app>/`, built from the app's icon source (#13):
+  - for Windows and Linux, `tray-<state>.ico` at 16, 20, 24, 32, 40 and 48 px, and `tray-<state>.png` and `@2x.png` at 32 and 64 px: the whole icon on its tile, with a white dot inside the tile's top right corner for unread and a white ring inside its bottom right corner for running;
+  - for macOS, `tray-<state>Template.png` and `Template@2x.png` at 16 and 32 px: the icon's glyph alone in black, its strokes a quarter wider, with a black dot and ring, for macOS to tint;
+  - the glyph is cut away around each mark.
+- `TrayBuilder`, `TrayState` and `TrayStyle` build a tray icon's SVG; `RasterFile.check` refuses a rendered image of another size or, for a template, a visible pixel that isn't black (#13).
+
 ## 0.0.1
 
 The first version: the group colours, each app's icon, the logos, and Noldova Sans Rounded Bold.
