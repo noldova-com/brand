@@ -12,7 +12,7 @@ import { TrayStyle } from "@noldova/brand";
 @TestClass
 export class TrayStyleTests {
   @TestMethod
-  public namesTheTemplateAndTheGlyphsForADarkAndALightTaskbar(): void {
-    Assert.areEqual(JSON.stringify(["template", "on-dark", "on-light"]), JSON.stringify(Object.values(TrayStyle)));
+  public namesTheTemplateAndTheTile(): void {
+    Assert.areEqual(JSON.stringify(["template", "tile"]), JSON.stringify(Object.values(TrayStyle)));
   }
 }

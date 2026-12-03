@@ -55,16 +55,12 @@ export class Resources {
   public static readonly templateColour: string = "#000000";
   public static readonly terminalName: string = "Terminal";
   public static readonly trayIcoSuffix: string = ".ico";
-  public static readonly trayLightSuffix: string = "-light";
   public static readonly trayPngSuffix: string = ".png";
   public static readonly trayPngLargeSuffix: string = "@2x.png";
   public static readonly trayTemplateSuffix: string = "Template.png";
   public static readonly trayTemplateLargeSuffix: string = "Template@2x.png";
-  public static readonly trayGapsStart: string = "<defs><mask id=\"gaps\"><rect x=\"96\" y=\"96\" width=\"320\" height=\"320\" fill=\"#ffffff\"/>";
   public static readonly trayGapsEnd: string = "</mask></defs><g mask=\"url(#gaps)\">";
   public static readonly trayGroupEnd: string = "</g>";
-  public static readonly trayDotGap: string = "<circle cx=\"356\" cy=\"156\" r=\"80\" fill=\"#000000\"/>";
-  public static readonly trayRingGap: string = "<circle cx=\"346\" cy=\"346\" r=\"90\" fill=\"#000000\"/>";
   public static readonly turnedFromLetter: string = "V";
   public static readonly turnedLetter: string = "A";
   public static readonly uint8Name: string = "uint8";
@@ -153,12 +149,20 @@ export class Resources {
     return `${start}${colour}"`;
   }
 
-  public static formatTrayDot(colour: string): string {
-    return `<circle cx="356" cy="156" r="60" fill="${colour}"/>`;
+  public static formatTrayGapsStart(start: number, extent: number): string {
+    return `<defs><mask id="gaps"><rect x="${start}" y="${start}" width="${extent}" height="${extent}" fill="#ffffff"/>`;
   }
 
-  public static formatTrayRing(colour: string): string {
-    return `<circle cx="346" cy="346" r="50" fill="none" stroke="${colour}" stroke-width="40"/>`;
+  public static formatTrayGap(x: number, y: number, radius: number): string {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="#000000"/>`;
+  }
+
+  public static formatTrayDot(x: number, y: number, radius: number, colour: string): string {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="${colour}"/>`;
+  }
+
+  public static formatTrayRing(x: number, y: number, radius: number, width: number, colour: string): string {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="none" stroke="${colour}" stroke-width="${width}"/>`;
   }
 
   public static formatPixelSize(path: string, size: string, width: string, height: string): string {

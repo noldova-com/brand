@@ -8,6 +8,5 @@
 
 export enum TrayStyle {
   Template = "template",
-  OnDark = "on-dark",
-  OnLight = "on-light"
+  Tile = "tile"
 }

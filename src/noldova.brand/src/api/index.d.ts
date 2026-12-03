@@ -2323,29 +2323,26 @@ export declare enum TrayState {
 }
 
 /**
- * How a tray glyph is drawn: a macOS template image, or for a dark or a light Windows taskbar or Linux panel.
+ * How a tray icon is drawn: a macOS template image, or the app's tile for Windows and Linux.
  */
 export declare enum TrayStyle {
   /**
-   * A macOS template image: the glyph and its marks in black alone, with alpha, which macOS colours for the menu bar.
+   * A macOS template image: the glyph without its tile, and its marks, in black alone with alpha, which macOS colours for the menu bar:
+   * the files `tray-<state>Template.png` and `Template@2x.png`.
    */
   Template = "template",
 
   /**
-   * A white glyph, for a dark taskbar or panel: the files `tray-<state>.ico` and `.png`.
+   * The app's whole icon, its glyph on its tile, with white marks on the tile, for a Windows taskbar or a Linux panel of either theme:
+   * the files `tray-<state>.ico`, `.png` and `@2x.png`.
    */
-  OnDark = "on-dark",
-
-  /**
-   * A `#3b3b3b` glyph, for a light taskbar or panel: the files `tray-<state>-light.ico` and `.png`.
-   */
-  OnLight = "on-light"
+  Tile = "tile"
 }
 
 /**
- * Builds an app's tray glyph for a state: the icon's glyph without its tile, in the tile's glyph area, its strokes a quarter wider, in black
- * for a macOS template image, white for a dark taskbar or `#3b3b3b` for a light one, with the state's marks in the app's colour, or black in a
- * template, and the glyph cut away 1 pixel at 16 pixels around each mark.
+ * Builds an app's tray icon for a state. A macOS template image is the icon's glyph without its tile, in the tile's glyph area, its strokes a
+ * quarter wider, with black marks, all in black. For Windows and Linux it is the whole icon, with white marks inside the tile's corners. The
+ * glyph is cut away 1 pixel at 16 pixels around each mark.
  *
  * @example
  * ```ts
@@ -2363,8 +2360,8 @@ export declare class TrayBuilder {
    * @param app The app the source draws.
    * @param source The app's icon source, which {@link IconBuilder.build} checks.
    * @param state The state whose marks the glyph shows.
-   * @param style A macOS template image, in black alone, or a glyph for a dark or a light Windows taskbar or Linux panel.
-   * @returns The SVG, a 320 by 320 view box of the icon's 512.
+   * @param style A macOS template image, in black alone, or the app's tile for Windows and Linux.
+   * @returns The SVG: for a template, a 320 by 320 view box of the icon's 512; for the tile, the icon's own 512 by 512.
    * @throws {@link BrandException} synchronously, when the source breaks an icon's rules.
    *
    * @example
@@ -2373,7 +2370,7 @@ export declare class TrayBuilder {
    *
    * import { App, TrayBuilder, TrayState, TrayStyle } from "@noldova/brand";
    *
-   * const svg = new TrayBuilder().build(App.TeamRun, await readFile("icons/teamrun.svg", "utf8"), TrayState.Idle, TrayStyle.OnDark);
+   * const svg = new TrayBuilder().build(App.TeamRun, await readFile("icons/teamrun.svg", "utf8"), TrayState.Idle, TrayStyle.Tile);
    * ```
    */
   public build(app: App, source: string, state: TrayState, style: TrayStyle): string;

@@ -37,7 +37,6 @@ export class BrandAssets {
   private static readonly TRAY_ICO_SIZES: readonly number[] = [16, 20, 24, 32, 40, 48];
   private static readonly TRAY_PNG_SIZE: number = 32;
   private static readonly TRAY_TEMPLATE_SIZE: number = 16;
-  private static readonly TRAY_STYLES: ReadonlyMap<TrayStyle, string> = new Map([[TrayStyle.OnDark, String.empty], [TrayStyle.OnLight, Resources.trayLightSuffix]]);
 
   public folders(): string[] {
     return [Resources.iconsFolder, Resources.logosFolder];
@@ -100,12 +99,9 @@ export class BrandAssets {
     for (const state of Object.values(TrayState)) {
       const images = (sizes: readonly number[], style: TrayStyle): RasterImage[] =>
         sizes.map(size => new RasterImage(size, (source: string) => tray.build(app, source, state, style), style === TrayStyle.Template ? Resources.templateColour : null));
-      for (const [style, light] of BrandAssets.TRAY_STYLES) {
-        files.push(new IcoFile(Resources.formatTrayFile(app, state, light + Resources.trayIcoSuffix), images(BrandAssets.TRAY_ICO_SIZES, style)));
-        files.push(new PngFile(Resources.formatTrayFile(app, state, light + Resources.trayPngSuffix), images([BrandAssets.TRAY_PNG_SIZE], style)));
-        files.push(new PngFile(Resources.formatTrayFile(app, state, light + Resources.trayPngLargeSuffix), images([2 * BrandAssets.TRAY_PNG_SIZE], style)));
-      }
-
+      files.push(new IcoFile(Resources.formatTrayFile(app, state, Resources.trayIcoSuffix), images(BrandAssets.TRAY_ICO_SIZES, TrayStyle.Tile)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayPngSuffix), images([BrandAssets.TRAY_PNG_SIZE], TrayStyle.Tile)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayPngLargeSuffix), images([2 * BrandAssets.TRAY_PNG_SIZE], TrayStyle.Tile)));
       files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateSuffix), images([BrandAssets.TRAY_TEMPLATE_SIZE], TrayStyle.Template)));
       files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateLargeSuffix), images([2 * BrandAssets.TRAY_TEMPLATE_SIZE], TrayStyle.Template)));
     }
