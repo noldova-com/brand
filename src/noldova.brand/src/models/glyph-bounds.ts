@@ -67,23 +67,33 @@ export class GlyphBounds {
       bottom = Math.max(bottom, point.y + radius);
     };
 
-    const inherited: ReadonlyMap<string, string>[] = [new Map<string, string>()];
+    const outer: ReadonlyMap<string, string>[] = [];
+    let inherited: ReadonlyMap<string, string> = new Map<string, string>();
+    const enter = (attributes: ReadonlyMap<string, string>): void => {
+      outer.push(inherited);
+      inherited = new Map([...attributes].filter(t => GlyphBounds.INHERITED.includes(t[0])));
+    };
+
     for (const [, closing = String.empty, name = String.empty, text = String.empty, selfClosing = String.empty] of glyph.matchAll(GlyphBounds.TAG)) {
       if (closing === Resources.slash) {
-        inherited.pop();
+        const parent = outer.pop();
+        if (Object.isUndefined(parent))
+          throw new BrandException(Resources.formatUnopenedTag(subject, Resources.formatTag(name)));
+
+        inherited = parent;
         continue;
       }
 
       const shape = Resources.formatTag(name);
       const own = new Map([...text.matchAll(GlyphBounds.ATTRIBUTE)].map(([, key = String.empty, value = String.empty]) => [key, value]));
-      const attributes = new Map([...inherited[inherited.length - 1] ?? new Map<string, string>(), ...own]);
+      const attributes = new Map([...inherited, ...own]);
       if (name === GlyphBounds.GROUP) {
         const transform = own.get("transform");
         if (!Object.isUndefined(transform))
           throw new BrandException(Resources.formatUnmeasuredTransform(subject, shape, transform));
 
         if (selfClosing !== Resources.slash)
-          inherited.push(new Map([...attributes].filter(t => GlyphBounds.INHERITED.includes(t[0]))));
+          enter(attributes);
 
         continue;
       }
@@ -139,7 +149,7 @@ export class GlyphBounds {
       }
 
       if (selfClosing !== Resources.slash)
-        inherited.push(new Map([...attributes].filter(t => GlyphBounds.INHERITED.includes(t[0]))));
+        enter(attributes);
     }
 
     if (left === Number.POSITIVE_INFINITY)
@@ -191,8 +201,7 @@ export class GlyphBounds {
       return Number(token);
     };
 
-    while (index < tokens.length) {
-      const token = tokens[index] ?? String.empty;
+    for (let token = tokens[index]; !Object.isUndefined(token); token = tokens[index]) {
       if (GlyphBounds.LETTER.test(token)) {
         index++;
         command = token;

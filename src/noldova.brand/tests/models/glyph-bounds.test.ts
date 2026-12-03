@@ -160,6 +160,18 @@ export class GlyphBoundsTests {
     Assert.areEqual("The Sample icon's glyph draws no shape, so its glyph file has nothing to show.", Assert.throws(() => GlyphBoundsTests.measure(String.empty), BrandException).message);
   }
 
+  @TestMethod
+  public refusesAClosingTagThatClosesNothing(): void {
+    Assert.areEqual(
+      "The Sample icon's glyph closes <g> before opening it, so its glyph file can't tell which attributes its shapes inherit.",
+      Assert.throws(() => GlyphBounds.measure("</g><circle r=\"5\" fill=\"#ffffff\"/>", GlyphBoundsTests.SUBJECT), BrandException).message);
+  }
+
+  @TestMethod
+  public measuresAPathWithoutDataAsNothing(): void {
+    Assert.areEqual("60 10 80 80", GlyphBoundsTests.measure("<circle cx=\"100\" cy=\"50\" r=\"30\"/><path/><path d=\"\"/>").viewBox);
+  }
+
   private static measure(shapes: string): GlyphBounds {
     return GlyphBounds.measure(`${GlyphBoundsTests.ROUND}${shapes}</g>`, GlyphBoundsTests.SUBJECT);
   }

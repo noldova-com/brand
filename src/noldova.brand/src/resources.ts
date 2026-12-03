@@ -277,6 +277,10 @@ export class Resources {
     return `${subject}'s glyph strokes ${shape} without round caps and joins, whose extent its glyph file can't measure; give the glyph stroke-linecap="round" and stroke-linejoin="round".`;
   }
 
+  public static formatUnopenedTag(subject: string, tag: string): string {
+    return `${subject}'s glyph closes ${tag} before opening it, so its glyph file can't tell which attributes its shapes inherit.`;
+  }
+
   public static formatEmptyGlyph(subject: string): string {
     return `${subject}'s glyph draws no shape, so its glyph file has nothing to show.`;
   }
