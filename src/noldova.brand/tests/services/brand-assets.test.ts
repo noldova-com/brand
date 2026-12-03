@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, RasterFormat } from "@noldova/brand";
+import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, NoldovaSansRounded, RasterFormat, SfntFile } from "@noldova/brand";
 
 import { PngPixels } from "../fixtures/png-pixels.js";
 
@@ -136,6 +136,27 @@ export class BrandAssetsTests {
   }
 
   @TestMethod
+  public async shipsNoldovaSansRoundedBoldAsOpenTypeAndWoff2WithItsLicence(): Promise<void> {
+    const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+    const otf = await BrandAssetsTests.shippedAsync("fonts/noldova-sans-rounded-bold.otf");
+    const woff2 = await BrandAssetsTests.shippedAsync("fonts/noldova-sans-rounded-bold.woff2");
+    const sfnt = SfntFile.read(otf);
+    const maxp = sfnt.tableOf("maxp").data;
+    const names = String.fromCharCode(...sfnt.tableOf("name").data.filter(t => t !== 0));
+    const header = new DataView(woff2.buffer, woff2.byteOffset, woff2.byteLength);
+
+    Assert.areEqual("OTTO", new TextDecoder().decode(otf.subarray(0, 4)));
+    Assert.isTrue(["CFF ", "GPOS", "cmap", "hmtx"].every(t => sfnt.tables.some(table => table.tag === t)));
+    Assert.areEqual(font.characters.length + 1, new DataView(maxp.buffer, maxp.byteOffset, maxp.byteLength).getUint16(4));
+    Assert.areEqual(1, sfnt.tableOf("head").data[45]);
+    Assert.areEqual([...sfnt.tableOf("head").data.subarray(20, 28)].join(","), [...sfnt.tableOf("head").data.subarray(28, 36)].join(","));
+    Assert.isTrue(names.includes("Noldova Sans Rounded") && names.includes("SIL Open Font License"));
+    Assert.areEqual("wOF2", new TextDecoder().decode(woff2.subarray(0, 4)));
+    Assert.areEqual(otf.length, header.getUint32(16));
+    Assert.areEqual(await readFile("fonts/noldova-sans-rounded/OFL.txt", "utf8"), await readFile(fileURLToPath(import.meta.resolve("@noldova/brand/fonts/OFL.txt")), "utf8"));
+  }
+
+  @TestMethod
   public async acceptsTheRepositorysFoldersAsTheyAre(): Promise<void> {
     const assets = new BrandAssets();
     for (const folder of assets.folders())
@@ -182,6 +203,6 @@ export class BrandAssetsTests {
   }
 
   private static hex(pixel: readonly number[]): string {
-    return `#${pixel.slice(0, 3).map(t => t.toString(16).padStart(2, "0")).join("")}`;
+    return `#${pixel.slice(0, 3).map(t => t.toString(16).padStart(2, "0")).join(String.empty)}`;
   }
 }

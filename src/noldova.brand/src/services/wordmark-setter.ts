@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 import type { Logo } from "../enums/logo.js";
 import type { Glyph } from "../models/glyph.js";
 import { Logos } from "../models/logos.js";
@@ -36,7 +38,7 @@ export class WordmarkSetter {
     }
 
     const viewBox = [0, layout.top, x, layout.height].map(t => WordmarkSetter.number(t)).join(Resources.space);
-    return Resources.formatWordmark(viewBox, Logos.nameOf(logo), parts.join(Resources.emptyText));
+    return Resources.formatWordmark(viewBox, Logos.nameOf(logo), parts.join(String.empty));
   }
 
   public buildNoldovaIcon(): string {
@@ -58,7 +60,7 @@ export class WordmarkSetter {
       ...contour.slice(0, 1).map(t => Resources.formatMove(place(t.start))),
       ...contour.map(t => t.pathCommand(place)),
       Resources.closePath,
-    ].join(Resources.emptyText)).join(Resources.emptyText);
+    ].join(String.empty)).join(String.empty);
   }
 
   private static number(value: number): string {

@@ -25,13 +25,15 @@ export class GlyphRounder {
   private static readonly DEGREE: number = Math.PI / 180;
   private static readonly FIT_STEPS: number = 10;
   private static readonly HANDLE: number = 4 / 3;
+  private static readonly LONE_CORNER_SHARE: number = 4;
   private static readonly PARALLEL: number = 1e-9;
   private static readonly QUARTER_TURN: number = Math.PI / 2;
   private static readonly SMOOTH_TURN: number = 20 * GlyphRounder.DEGREE;
   private static readonly SOLVE_STEPS: number = 40;
-  private static readonly STRAIGHT_BOW: number = 30;
+  private static readonly STRAIGHT_BOW_SHARE: number = 0.03;
   private static readonly STRAIGHT_SAMPLES: number = 8;
   private static readonly TIP_EDGE: number = 3;
+  private static readonly TIP_LARGEST_TURN: number = 160 * GlyphRounder.DEGREE;
   private static readonly TIP_RADIUS: number = 2;
   private static readonly TIP_TURN: number = 100 * GlyphRounder.DEGREE;
   public readonly outerRadius: number;
@@ -43,9 +45,8 @@ export class GlyphRounder {
   }
 
   public round(glyph: Glyph): Glyph {
-    const contours = glyph.contours.map(t => GlyphRounder.collapseCorners([...t]));
-    const orientation = contours.map(t => Glyph.areaOf(t)).reduce((largest, area) => Math.abs(area) > Math.abs(largest) ? area : largest, 0);
-    return new Glyph(contours.map(t => this.roundContour(t, orientation > 0)));
+    const collapsed = new Glyph(glyph.contours.map(t => GlyphRounder.collapseCorners([...t])));
+    return new Glyph(collapsed.contours.map(t => this.roundContour(t, collapsed.fillsLeftOf(t))));
   }
 
   private static collapseCorners(contour: Segment[]): Segment[] {
@@ -110,7 +111,7 @@ export class GlyphRounder {
       return new RoundedRun(run, cut, cut);
     }
 
-    const limit = Math.min(run.length / 2, next.length / 2);
+    const limit = run === next ? run.length / GlyphRounder.LONE_CORNER_SHARE : Math.min(run.length / 2, next.length / 2);
     const overshoot = (cut: number): number =>
       cut - corner.radius * Math.tan(Math.abs(GlyphRounder.turnOf(run.endAt(cut).direction, next.startAt(cut).direction)) / 2);
     let low = 0;
@@ -188,7 +189,7 @@ export class GlyphRounder {
 
     const corner = GlyphRounder.meeting(before.start, incoming, after.end, outgoing);
     const turn = Math.abs(GlyphRounder.turnOf(incoming, outgoing));
-    if (Object.isUndefined(corner) || turn < GlyphRounder.TIP_TURN)
+    if (Object.isUndefined(corner) || turn < GlyphRounder.TIP_TURN || turn > GlyphRounder.TIP_LARGEST_TURN)
       return undefined;
 
     const outward = counterClockwise ? new Point(along.y, -along.x) : new Point(-along.y, along.x);
@@ -285,7 +286,7 @@ export class GlyphRounder {
     const shares = Array.from({ length: GlyphRounder.STRAIGHT_SAMPLES + 1 }, (_, step) => step / GlyphRounder.STRAIGHT_SAMPLES);
     const bow = run.reduce((largest, segment) =>
       shares.reduce((most, share) => Math.max(most, Math.abs(along.cross(segment.at(share).minus(first.start)))), largest), 0);
-    if (bow > GlyphRounder.STRAIGHT_BOW)
+    if (bow > GlyphRounder.STRAIGHT_BOW_SHARE * last.end.minus(first.start).length)
       return undefined;
 
     const longest = run.filter(t => t instanceof LineSegment).reduce((best, line) => line.length > best.length ? line : best, new LineSegment(first.start, first.start.plus(along)));

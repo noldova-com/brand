@@ -23,6 +23,43 @@ export class GlyphTests {
   }
 
   @TestMethod
+  public fillsTheLeftOfAnOutlineRunningCounterClockwiseAndOfTheCounterInsideItRunningClockwise(): void {
+    const glyph = new Glyph([GlyphTests.square(0, 100, true), GlyphTests.square(20, 80, false)]);
+
+    Assert.areEqual("true true", glyph.contours.map(t => glyph.fillsLeftOf(t)).join(" "));
+  }
+
+  @TestMethod
+  public fillsTheRightOfAnOutlineRunningClockwise(): void {
+    const glyph = new Glyph([GlyphTests.square(0, 100, false), GlyphTests.square(20, 80, true)]);
+
+    Assert.areEqual("false false", glyph.contours.map(t => glyph.fillsLeftOf(t)).join(" "));
+  }
+
+  @TestMethod
+  public fillsAShapeInsideACounterOnTheSideItsOwnDirectionSays(): void {
+    const glyph = new Glyph([GlyphTests.square(0, 100, true), GlyphTests.square(20, 80, false), GlyphTests.square(40, 60, false)]);
+
+    Assert.areEqual("true true false", glyph.contours.map(t => glyph.fillsLeftOf(t)).join(" "));
+  }
+
+  @TestMethod
+  public fillsTheLeftOfAContourThatOverlapsAnotherRunningTheSameWay(): void {
+    const glyph = new Glyph([GlyphTests.square(0, 100, true), GlyphTests.square(80, 150, true)]);
+
+    Assert.areEqual("true true", glyph.contours.map(t => glyph.fillsLeftOf(t)).join(" "));
+  }
+
+  @TestMethod
+  public fillsTheSideItsDirectionSaysOfAContourWhollyInsideInkRunningTheSameWay(): void {
+    const left = new Glyph([GlyphTests.square(0, 100, true), GlyphTests.square(20, 80, true)]);
+    const right = new Glyph([GlyphTests.square(0, 100, false), GlyphTests.square(20, 80, false)]);
+
+    Assert.areEqual("true true", left.contours.map(t => left.fillsLeftOf(t)).join(" "));
+    Assert.areEqual("false false", right.contours.map(t => right.fillsLeftOf(t)).join(" "));
+  }
+
+  @TestMethod
   public findsTheLeftAndRightOfItsInkAlongItsCurves(): void {
     const top = new Point(0, 100);
     const bottom = new Point(0, 0);
@@ -46,6 +83,12 @@ export class GlyphTests {
       JSON.stringify([["line 0 100 | 0 100 | 0 90 | 0 90", "curve 0 90 | 5 90 | 10 95 | 10 100", "line 10 100 | 10 100 | 0 100 | 0 100"]]),
       JSON.stringify(turned.contours.map(t => t.map(s => GlyphTests.text(s)))));
     Assert.areEqual(Math.sign(Glyph.areaOf(glyph.contours.flat())), Math.sign(Glyph.areaOf(turned.contours.flat())));
+  }
+
+  private static square(low: number, high: number, counterClockwise: boolean): Segment[] {
+    const corners = [new Point(low, low), new Point(high, low), new Point(high, high), new Point(low, high)];
+    const ordered = counterClockwise ? corners : corners.toReversed();
+    return ordered.map((point, index) => new LineSegment(point, ordered[(index + 1) % ordered.length] ?? point));
   }
 
   private static text(segment: Segment): string {

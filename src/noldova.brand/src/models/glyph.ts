@@ -6,12 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { Point } from "./point.js";
+import { Neighbours } from "./neighbours.js";
+import { Point } from "./point.js";
 import type { Segment } from "./segment.js";
 
 export class Glyph {
   private static readonly AREA_STEPS: number = 16;
   private static readonly EXTENT_STEPS: number = 16;
+  private static readonly MIDDLE: number = 0.5;
+  private static readonly SIDE_STEP: number = 0.5;
   public readonly contours: readonly (readonly Segment[])[];
 
   public constructor(contours: readonly (readonly Segment[])[]) {
@@ -28,6 +31,19 @@ export class Glyph {
     return area / 2;
   }
 
+  public fillsLeftOf(contour: readonly Segment[]): boolean {
+    for (const segment of contour) {
+      const point = segment.at(Glyph.MIDDLE);
+      const direction = segment.directionAt(Glyph.MIDDLE);
+      const across = new Point(-direction.y, direction.x).times(Glyph.SIDE_STEP);
+      const left = this.windingAt(point.plus(across)) !== 0;
+      if (left !== (this.windingAt(point.minus(across)) !== 0))
+        return left;
+    }
+
+    return Glyph.areaOf(contour) > 0;
+  }
+
   public get left(): number {
     return Math.min(...this.inkPoints().map(t => t.x));
   }
@@ -38,6 +54,22 @@ export class Glyph {
 
   public turnedOver(height: number): Glyph {
     return new Glyph(this.contours.map(contour => contour.toReversed().map(t => t.turnedOver(height))));
+  }
+
+  private windingAt(point: Point): number {
+    let winding = 0;
+    for (const contour of this.contours) {
+      const outline = contour.flatMap(segment => Array.from({ length: Glyph.AREA_STEPS }, (_, step) => segment.at(step / Glyph.AREA_STEPS)));
+      for (const { item: corner, after: next } of Neighbours.around(outline)) {
+        const side = next.minus(corner).cross(point.minus(corner));
+        if (corner.y <= point.y && next.y > point.y && side > 0)
+          winding++;
+        else if (next.y <= point.y && corner.y > point.y && side < 0)
+          winding--;
+      }
+    }
+
+    return winding;
   }
 
   private inkPoints(): Point[] {

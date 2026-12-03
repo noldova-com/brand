@@ -69,6 +69,37 @@ export class GlyphRounderTests {
   }
 
   @TestMethod
+  public roundsTheShortEndOfAStrokeThatTapersLittleWithinItsOwnCornersInsteadOfAFarTip(): void {
+    for (const corners of [[[-10, 700], [0, 0], [60, 0], [70, 700]], [[70, 700], [60, 0], [0, 0], [-10, 700]]]) {
+      const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.polygon(corners));
+      const points = rounded.contours.flat().flatMap(t => [0, 0.25, 0.5, 0.75, 1].map(share => t.at(share)));
+
+      Assert.areEqual("0.000000", Math.abs(Math.min(...points.map(t => t.y))).toFixed(6));
+      Assert.isTrue(points.every(t => t.x >= -10 && t.x <= 70 && t.y <= 700));
+    }
+  }
+
+  @TestMethod
+  public roundsTheOnlyCornerOfACounterWithTheInnerRadiusAndKeepsTheRestOfTheCounter(): void {
+    const corner = new Point(400, 400);
+    const counter = [
+      new LineSegment(corner, new Point(400, 300)),
+      new CurveSegment(new Point(400, 300), new Point(400, 200), new Point(200, 200), new Point(200, 300)),
+      new CurveSegment(new Point(200, 300), new Point(200, 400), new Point(250, 400), new Point(300, 400)),
+      new LineSegment(new Point(300, 400), corner)
+    ];
+    const glyph = new Glyph([GlyphRounderTests.polygon([[0, 0], [600, 0], [600, 600], [0, 600]]).contours.flat(), counter]);
+
+    const [, rounded = []] = new GlyphRounder(75, 18).round(glyph).contours;
+    const points = rounded.flatMap(t => [0, 0.25, 0.5, 0.75, 1].map(share => t.at(share)));
+
+    Assert.areEqual(5, rounded.length);
+    Assert.isTrue(Math.abs(Glyph.areaOf(rounded)) > 0.99 * Math.abs(Glyph.areaOf(counter)), `${Glyph.areaOf(rounded)}`);
+    Assert.isTrue(points.every(t => t.x >= 200 && t.x <= 400 && t.y >= 220 && t.y <= 400), points.map(t => `${t.x},${t.y}`).join(" "));
+    Assert.isTrue(points.some(t => Math.abs(t.x - 382) < 0.5 && Math.abs(t.y - 400) < 0.5) || points.some(t => Math.abs(t.x - 400) < 0.5 && Math.abs(t.y - 382) < 0.5));
+  }
+
+  @TestMethod
   public makesASmallCornerCurveBetweenTwoLinesASharpCornerBeforeRoundingIt(): void {
     const rounder = new GlyphRounder(75, 18);
     const softened = new Glyph([[
@@ -125,7 +156,7 @@ export class GlyphRounderTests {
 
   @TestMethod
   public runsAnEdgeThatBowsLittleIntoACountersTipAsOneLine(): void {
-    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(206, 160), new Point(202, 125))).contours.flat();
+    const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(221, 166), new Point(211, 133))).contours.flat();
 
     Assert.isTrue(rounded.some(t => t instanceof LineSegment && t.end.x === 200 && t.end.y === 100 && Math.abs(t.endDirection.cross(new Point(-100, -300).unit())) < 1e-9));
     Assert.isFalse(rounded.some(t => t instanceof CurveSegment && t.end.x === 200 && t.end.y === 100));
@@ -171,6 +202,33 @@ export class GlyphRounderTests {
   }
 
   @TestMethod
+  public roundsAShapeInsideACounterByItsOwnDirectionAsTheRInsideTheRegisteredSign(): void {
+    const ring = GlyphRounderTests.polygon([[0, 0], [600, 0], [600, 600], [0, 600]]).contours.flat();
+    const counter = GlyphRounderTests.polygon([[100, 100], [100, 500], [500, 500], [500, 100]]).contours.flat();
+    const shape = GlyphRounderTests.polygon([[200, 200], [200, 400], [400, 400], [400, 200]]).contours.flat();
+
+    const [, , rounded = []] = new GlyphRounder(75, 18).round(new Glyph([ring, counter, shape])).contours;
+
+    const nearest = Math.min(...rounded.flatMap(t => [0, 0.25, 0.5, 0.75, 1].map(share => t.at(share).minus(new Point(200, 200)).length)));
+    Assert.isTrue(nearest > 30 && nearest < 32, `${nearest}`);
+  }
+
+  @TestMethod
+  public keepsAShortEdgeThatBowsMuchForItsLengthIntoACountersTipCurved(): void {
+    const tip = new Point(200, 280);
+    const glyph = new Glyph([[
+      ...GlyphRounderTests.polygon([[0, 0], [400, 0], [400, 400], [260, 400]]).contours.flat().slice(0, 3),
+      new CurveSegment(new Point(260, 400), new Point(262, 350), new Point(230, 300), tip),
+      new LineSegment(tip, new Point(140, 400)),
+      new LineSegment(new Point(140, 400), new Point(0, 400)),
+      new LineSegment(new Point(0, 400), new Point(0, 0))]]);
+
+    const rounded = new GlyphRounder(75, 18).round(glyph).contours.flat();
+
+    Assert.isTrue(rounded.some(t => t instanceof CurveSegment && t.end.minus(tip).length < 1e-9));
+  }
+
+  @TestMethod
   public keepsAnEdgeThatBowsMuchIntoACountersTipCurved(): void {
     const rounded = new GlyphRounder(75, 18).round(GlyphRounderTests.notchWithCurve(new Point(290, 190), new Point(240, 140))).contours.flat();
 
@@ -196,13 +254,13 @@ export class GlyphRounderTests {
   }
 
   private static notchWithCurve(control1: Point, control2: Point): Glyph {
-    const points = [new Point(0, 0), new Point(400, 0), new Point(400, 400), new Point(300, 400), new Point(210, 200)];
+    const points = [new Point(0, 0), new Point(400, 0), new Point(400, 400), new Point(300, 400), new Point(230, 200)];
     const lines = points.map((point, index) => new LineSegment(point, points[index + 1] ?? point)).slice(0, -1);
     const tip = new Point(200, 100);
     const rest = [tip, new Point(100, 400), new Point(0, 400), new Point(0, 0)];
     return new Glyph([[
       ...lines,
-      new CurveSegment(new Point(210, 200), control1, control2, tip),
+      new CurveSegment(new Point(230, 200), control1, control2, tip),
       ...rest.slice(0, -1).map((point, index) => new LineSegment(point, rest[index + 1] ?? point))]]);
   }
 

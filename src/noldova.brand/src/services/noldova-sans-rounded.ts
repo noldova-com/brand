@@ -9,7 +9,9 @@
 import "@noldova/context.core";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { CurveSegment } from "../models/curve-segment.js";
+import { FontGlyph } from "../models/font-glyph.js";
 import { Glyph } from "../models/glyph.js";
+import { KerningPair } from "../models/kerning-pair.js";
 import { LineSegment } from "../models/line-segment.js";
 import { Point } from "../models/point.js";
 import type { Segment } from "../models/segment.js";
@@ -19,45 +21,72 @@ import { GlyphRounder } from "./glyph-rounder.js";
 export class NoldovaSansRounded {
   private static readonly CURVE_NUMBERS: number = 6;
   private static readonly LINE_NUMBERS: number = 2;
+  private static readonly PAIR_FIELDS: number = 3;
   private static readonly SAME_POINT: number = 1e-6;
   public static readonly innerRadius: number = 18;
   public static readonly outerRadius: number = 75;
   public static readonly source: string = Resources.fontSource;
-  private readonly glyphs: ReadonlyMap<string, Glyph>;
+  private readonly glyphs: ReadonlyMap<string, FontGlyph>;
   private readonly rounder: GlyphRounder = new GlyphRounder(NoldovaSansRounded.outerRadius, NoldovaSansRounded.innerRadius);
+  public readonly unitsPerEm: number;
+  public readonly ascender: number;
+  public readonly descender: number;
   public readonly capHeight: number;
+  public readonly xHeight: number;
+  public readonly kerning: readonly KerningPair[];
 
   public constructor(source: string) {
     const value: unknown = JSON.parse(source);
     const font = NoldovaSansRounded.fieldsOf(value);
-    const capHeight = font.get("capHeight");
+    const metrics = Resources.fontMetrics.map(t => font.get(t));
     const glyphs = font.get("glyphs");
-    if (!Object.isNumber(capHeight) || !Object.isPlainObject(glyphs))
+    const kerning = font.get("kerning");
+    const [unitsPerEm, ascender, descender, capHeight, xHeight] = metrics;
+    if (!Object.isNumber(unitsPerEm) || !Object.isNumber(ascender) || !Object.isNumber(descender) || !Object.isNumber(capHeight)
+      || !Object.isNumber(xHeight) || !Object.isPlainObject(glyphs) || !NoldovaSansRounded.isList(kerning)
+      || !kerning.every(t => NoldovaSansRounded.isPair(t)))
       throw new BrandException(Resources.formatNotAFontSource(NoldovaSansRounded.source));
 
+    this.unitsPerEm = unitsPerEm;
+    this.ascender = ascender;
+    this.descender = descender;
     this.capHeight = capHeight;
-    this.glyphs = new Map([...NoldovaSansRounded.fieldsOf(glyphs)].map(([letter, contours]) => [letter, NoldovaSansRounded.glyphFrom(letter, contours)]));
+    this.xHeight = xHeight;
+    this.glyphs = new Map([...NoldovaSansRounded.fieldsOf(glyphs)].map(([character, glyph]) => [character, NoldovaSansRounded.glyphFrom(character, glyph)]));
+    this.kerning = kerning.map(([left, right, amount]) => new KerningPair(left, right, amount));
   }
 
-  public get letters(): string[] {
-    return [...this.glyphs.keys(), ...this.glyphs.has(Resources.turnedFromLetter) ? [Resources.turnedLetter] : []].sort();
+  public get characters(): string[] {
+    return [...this.glyphs.keys()].sort((first, second) => first < second ? -1 : 1);
   }
 
   public glyphOf(letter: string): Glyph {
     const turned = letter === Resources.turnedLetter;
-    const glyph = this.glyphs.get(turned ? Resources.turnedFromLetter : letter);
-    if (Object.isUndefined(glyph))
-      throw new BrandException(Resources.formatNoGlyph(letter, this.letters.join(Resources.listJoin)));
-
-    return this.rounder.round(turned ? glyph.turnedOver(this.capHeight) : glyph);
+    const glyph = this.unroundedOf(turned ? Resources.turnedFromLetter : letter, letter);
+    return this.rounder.round(turned ? glyph.glyph.turnedOver(this.capHeight) : glyph.glyph);
   }
 
-  private static glyphFrom(letter: string, value: unknown): Glyph {
-    const contours = NoldovaSansRounded.isList(value) ? value : [];
-    if (contours.length === 0)
-      throw new BrandException(Resources.formatNotAGlyph(letter));
+  public fontGlyphOf(character: string): FontGlyph {
+    const glyph = this.unroundedOf(character, character);
+    return new FontGlyph(character, glyph.advance, this.rounder.round(glyph.glyph));
+  }
 
-    return new Glyph(contours.map(t => NoldovaSansRounded.contourFrom(letter, t)));
+  private unroundedOf(character: string, asked: string): FontGlyph {
+    const glyph = this.glyphs.get(character);
+    if (Object.isUndefined(glyph))
+      throw new BrandException(Resources.formatNoGlyph(asked, this.characters.join(Resources.listJoin)));
+
+    return glyph;
+  }
+
+  private static glyphFrom(character: string, value: unknown): FontGlyph {
+    const glyph = NoldovaSansRounded.fieldsOf(value);
+    const advance = glyph.get("advance");
+    const contours = glyph.get("contours");
+    if (!Object.isNumber(advance) || !NoldovaSansRounded.isList(contours))
+      throw new BrandException(Resources.formatNotAGlyph(character));
+
+    return new FontGlyph(character, advance, new Glyph(contours.map(t => NoldovaSansRounded.contourFrom(character, t))));
   }
 
   private static contourFrom(letter: string, value: unknown): Segment[] {
@@ -92,6 +121,11 @@ export class NoldovaSansRounded {
 
   private static isList(value: unknown): value is readonly unknown[] {
     return Array.isArray(value);
+  }
+
+  private static isPair(value: unknown): value is readonly [string, string, number] {
+    return NoldovaSansRounded.isList(value) && value.length === NoldovaSansRounded.PAIR_FIELDS && Object.isString(value[0])
+      && Object.isString(value[1]) && Object.isNumber(value[2]);
   }
 
   private static isStep(value: unknown): value is readonly number[] {

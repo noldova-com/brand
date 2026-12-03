@@ -10,11 +10,14 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import "@noldova/context.core";
 import { type Browser, chromium, type Page } from "playwright";
 
 import type * as Brand from "../src/api/index.js";
 
-const buildFolder = process.argv[3] ?? "";
+import { FontFiles } from "./font-files.ts";
+
+const buildFolder = process.argv[3] ?? String.empty;
 const brand: typeof Brand = await import(pathToFileURL(join(buildFolder, "api", "index.js")).href);
 const assets = new brand.BrandAssets();
 
@@ -69,6 +72,8 @@ try {
       await writeFile(join(buildFolder, rasterFile.path), rasterFile.write(rendered));
     }
   }
+
+  await FontFiles.buildAsync(brand, buildFolder);
 }
 catch (exception) {
   if (!(exception instanceof brand.BrandException))

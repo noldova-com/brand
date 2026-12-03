@@ -8,6 +8,7 @@
 
 import { readFile } from "node:fs/promises";
 
+import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
 import { BrandException, Logo, Logos, NoldovaIcon, NoldovaSansRounded, WordmarkSetter, Wordmarks } from "@noldova/brand";
 
@@ -39,7 +40,7 @@ export class WordmarkSetterTests {
       `  ${NoldovaIcon.edgeAt(512)}`,
       "  <path fill=\"#3b3b3b\" d=\"M"].join("\n")));
     Assert.isTrue(source.endsWith("Z\"/>\n</svg>\n"));
-    const numbers = (/ d="([^"]*)"/u.exec(source)?.[1] ?? "").split(/[A-Z ]/u).filter(t => t.length > 0).map(Number);
+    const numbers = (/ d="([^"]*)"/u.exec(source)?.[1] ?? String.empty).split(/[A-Z ]/u).filter(t => t.length > 0).map(Number);
     const xs = numbers.filter((_, index) => index % 2 === 0);
     const ys = numbers.filter((_, index) => index % 2 === 1);
     Assert.areEqual("241.165 270.835 148 364", [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].join(" "));
@@ -47,7 +48,7 @@ export class WordmarkSetterTests {
 
   @TestMethod
   public refusesTheNoldovaIconWhenTheFontDrawsNoN(): void {
-    const setter = new WordmarkSetter(new NoldovaSansRounded("{\"capHeight\": 728, \"glyphs\": {\"I\": [[[0, 0], [100, 0], [100, 728], [0, 728]]]}}"));
+    const setter = new WordmarkSetter(WordmarkSetterTests.fontOf(["I"]));
 
     Assert.areEqual(
       "Noldova Sans Rounded has no \"N\"; it draws I.",
@@ -79,7 +80,7 @@ export class WordmarkSetterTests {
 
   @TestMethod
   public refusesAWordmarkWhoseLetterTheFontDoesNotDraw(): void {
-    const setter = new WordmarkSetter(new NoldovaSansRounded("{\"capHeight\": 728, \"glyphs\": {\"I\": [[[0, 0], [100, 0], [100, 728], [0, 728]]]}}"));
+    const setter = new WordmarkSetter(WordmarkSetterTests.fontOf(["I"]));
 
     Assert.areEqual(
       "Noldova Sans Rounded has no \"N\"; it draws I.",
@@ -87,8 +88,11 @@ export class WordmarkSetterTests {
   }
 
   private static blocks(): NoldovaSansRounded {
-    const block = "[[[0, 0], [100, 0], [100, 728], [0, 728]]]";
-    const letters = ["C", "D", "E", "I", "L", "M", "N", "O", "R", "T", "U", "V"].map(t => `"${t}": ${block}`).join(", ");
-    return new NoldovaSansRounded(`{"capHeight": 728, "glyphs": {${letters}}}`);
+    return WordmarkSetterTests.fontOf(["C", "D", "E", "I", "L", "M", "N", "O", "R", "T", "U", "V"]);
+  }
+
+  private static fontOf(letters: readonly string[]): NoldovaSansRounded {
+    const glyphs = letters.map(t => `"${t}": {"advance": 100, "contours": [[[0, 0], [100, 0], [100, 728], [0, 728]]]}`).join(", ");
+    return new NoldovaSansRounded(`{"unitsPerEm": 1000, "ascender": 969, "descender": -241, "capHeight": 728, "xHeight": 546, "glyphs": {${glyphs}}, "kerning": []}`);
   }
 }

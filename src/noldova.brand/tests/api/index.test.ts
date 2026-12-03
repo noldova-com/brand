@@ -12,9 +12,9 @@ import * as api from "@noldova/brand";
 @TestClass
 export class IndexTests {
   @TestMethod
-  public exportsTheColoursTheIconsTheLogosTheirBuildersAndTheWordmarksTypeface(): void {
+  public exportsTheColoursTheIconsTheLogosTheirBuildersTheTypefaceAndItsFontFileWriters(): void {
     Assert.areEqual(
-      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "DockIcon", "Glyph", "GlyphRounder", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "PngFile", "Point", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage", "Segment", "SplitSegment", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
+      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "DockIcon", "FontFileGlyph", "FontGlyph", "Glyph", "GlyphRounder", "GposWriter", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "KerningPair", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "NoldovaSansRoundedFiles", "PngFile", "Point", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage", "Segment", "SfntFile", "SfntTable", "SplitSegment", "Woff2Writer", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
       JSON.stringify(Object.keys(api).sort()));
   }
 }
