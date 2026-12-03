@@ -71,6 +71,13 @@ The coverage gate has no exclusions: every line, branch and function of the pack
 `build.json`'s `testTimeoutMilliseconds`, the suite's hang limit, is 30000: a test that reaches it fails, named with what it waited for.
 The slowest test, `WordmarkSetterTests.holdsEachWordmarkSourceAsTheFontSetsIt`, which sets all four wordmarks, took 39 to 99 ms on the Linux, Mac and Windows test machines, so the limit is far above three times it.
 
+## Releases
+
+`@noldova/brand` is published to npm from `main` by the release workflow, `.github/workflows/release-npm.yml`, "Release npm packages", which calls `.github`'s shared `release-npm.yml` with the version and the full hash of main's head.
+The publish runs in the `release` environment, with provenance, through npm's trusted publishing and without a stored token, except the package's first publish, which takes the one-time token the `release` environment holds; the workflow passes its secrets to the shared release workflow for that.
+Each version changes `version.json` in a pull request that writes the version's section of [CHANGELOG.md](CHANGELOG.md), from the pull requests merged since the previous version.
+The release tags the commit `v<version>` first, before it builds or publishes; a version whose build or publish then fails keeps its tag, so releasing other changes needs a new version.
+
 ## License
 
 The code is licensed under the MIT License. The icons and logos, and every file built from them, are not, and Noldova Sans Rounded's source and the font files built from it, `fonts/noldova-sans-rounded-bold.otf` and `.woff2` in the package, are licensed under the SIL Open Font License 1.1: [LICENSE](LICENSE) says which files each covers.
