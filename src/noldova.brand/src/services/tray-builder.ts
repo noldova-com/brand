@@ -43,6 +43,6 @@ export class TrayBuilder {
   private static templateOf(glyph: string): string {
     return glyph
       .replace(TrayBuilder.STROKE_WIDTH, (_: string, width: string) => Resources.formatTrayStrokeWidth(String(Number(width) * TrayBuilder.STROKE_SCALE)))
-      .replace(TrayBuilder.PAINT, (_: string, start: string, value: string) => Resources.formatTrayPaint(start, value === Resources.noColour ? value : Resources.templateColour));
+      .replace(TrayBuilder.PAINT, (_: string, start: string, value: string) => Resources.formatPaint(start, value === Resources.noColour ? value : Resources.templateColour));
   }
 }

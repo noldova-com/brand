@@ -7,7 +7,7 @@
  */
 
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { App, AppGroup, AppIcons } from "@noldova/brand";
+import { App, AppGroup, AppIcons, Background } from "@noldova/brand";
 
 @TestClass
 export class AppIconsTests {
@@ -39,5 +39,11 @@ export class AppIconsTests {
   public givesEachBuiltIconsPathInThePackage(): void {
     Assert.areEqual("icons/teamrun.svg", AppIcons.fileOf(App.TeamRun));
     Assert.areEqual("icons/browser.svg", AppIcons.fileOf(App.Browser));
+  }
+
+  @TestMethod
+  public givesEachGlyphFilesPathInThePackageForItsBackground(): void {
+    Assert.areEqual("icons/commitline-glyph-on-light.svg", AppIcons.glyphFileOf(App.Commitline, Background.Light));
+    Assert.areEqual("icons/teamrun-glyph-on-dark.svg", AppIcons.glyphFileOf(App.TeamRun, Background.Dark));
   }
 }
