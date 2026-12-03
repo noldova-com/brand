@@ -18,10 +18,12 @@ export class FontFiles {
   private static readonly BOLD_STYLE: number = 0x0001;
   private static readonly BOLD_WEIGHT: number = 700;
   private static readonly CREATED: number = Date.UTC(2026, 11, 2) / 1000;
+  private static readonly CREATED_AT: number = 20;
   private static readonly FOLDER: string = "fonts";
   private static readonly FS_SELECTION_BOLD: number = 0x20;
   private static readonly LICENCE: string = "fonts/noldova-sans-rounded/OFL.txt";
   private static readonly MAC_STYLE: number = 44;
+  private static readonly MODIFIED_AT: number = 28;
   private static readonly NAME: string = "noldova-sans-rounded-bold";
   private static readonly NOTDEF_INSET: number = 80;
   private static readonly NOTDEF_MARGIN: number = 50;
@@ -47,8 +49,11 @@ export class FontFiles {
       fsSelection: FontFiles.FS_SELECTION_BOLD,
       createdTimestamp: FontFiles.CREATED
     });
-    const sfnt = brand.SfntFile.read(new Uint8Array(file.toArrayBuffer()))
+    const written = brand.SfntFile.read(new Uint8Array(file.toArrayBuffer()));
+    const created = [...written.tableOf("head").data.subarray(FontFiles.CREATED_AT, FontFiles.MODIFIED_AT)];
+    const sfnt = written
       .patched("head", FontFiles.MAC_STYLE, [0, FontFiles.BOLD_STYLE])
+      .patched("head", FontFiles.MODIFIED_AT, created)
       .withTable(new brand.GposWriter().write(font.kerning, glyphIds));
     const woff2 = new brand.Woff2Writer(t => brotliCompressSync(t, {
       params: { [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_FONT, [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY, [constants.BROTLI_PARAM_SIZE_HINT]: t.length }

@@ -149,6 +149,7 @@ export class BrandAssetsTests {
     Assert.isTrue(["CFF ", "GPOS", "cmap", "hmtx"].every(t => sfnt.tables.some(table => table.tag === t)));
     Assert.areEqual(font.characters.length + 1, new DataView(maxp.buffer, maxp.byteOffset, maxp.byteLength).getUint16(4));
     Assert.areEqual(1, sfnt.tableOf("head").data[45]);
+    Assert.areEqual([...sfnt.tableOf("head").data.subarray(20, 28)].join(","), [...sfnt.tableOf("head").data.subarray(28, 36)].join(","));
     Assert.isTrue(names.includes("Noldova Sans Rounded") && names.includes("SIL Open Font License"));
     Assert.areEqual("wOF2", new TextDecoder().decode(woff2.subarray(0, 4)));
     Assert.areEqual(otf.length, header.getUint32(16));
