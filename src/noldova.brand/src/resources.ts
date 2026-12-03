@@ -55,6 +55,7 @@ export class Resources {
   public static readonly templateColour: string = "#000000";
   public static readonly terminalName: string = "Terminal";
   public static readonly trayIcoSuffix: string = ".ico";
+  public static readonly trayLightSuffix: string = "-light";
   public static readonly trayPngSuffix: string = ".png";
   public static readonly trayPngLargeSuffix: string = "@2x.png";
   public static readonly trayTemplateSuffix: string = "Template.png";
@@ -69,7 +70,6 @@ export class Resources {
   public static readonly uint8Name: string = "uint8";
   public static readonly uint16Name: string = "uint16";
   public static readonly uint32Name: string = "uint32";
-  public static readonly whiteColour: string = "#ffffff";
   public static readonly woff2Tags: readonly string[] = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf",
     "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern", "LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS",
     "GSUB", "EBSC", "JSTF", "MATH", "CBDT", "CBLC", "COLR", "CPAL", "SVG ", "sbix", "acnt", "avar", "bdat", "bloc", "bsln", "cvar", "fdsc",

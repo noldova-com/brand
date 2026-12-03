@@ -8,8 +8,11 @@
 
 import "@noldova/context.core";
 import { App } from "../enums/app.js";
+import { Background } from "../enums/background.js";
 import { TrayState } from "../enums/tray-state.js";
+import { TrayStyle } from "../enums/tray-style.js";
 import { AppIcons } from "../models/app-icons.js";
+import { Logos } from "../models/logos.js";
 import { Resources } from "../resources.js";
 import { IconBuilder } from "./icon-builder.js";
 
@@ -18,11 +21,11 @@ export class TrayBuilder {
   private static readonly STROKE_SCALE: number = 1.25;
   private static readonly STROKE_WIDTH: RegExp = /\sstroke-width="([\d.]+)"/gu;
 
-  public build(app: App, source: string, state: TrayState, isTemplate: boolean): string {
+  public build(app: App, source: string, state: TrayState, style: TrayStyle): string {
     const name = AppIcons.nameOf(app);
     const accent = AppIcons.colourOf(app);
-    const glyphColour = isTemplate ? Resources.templateColour : Resources.whiteColour;
-    const markColour = isTemplate ? Resources.templateColour : accent;
+    const glyphColour = TrayBuilder.glyphColourOf(style);
+    const markColour = style === TrayStyle.Template ? Resources.templateColour : accent;
     const glyph = new IconBuilder().build(app, source)
       .slice(Resources.formatSvgStart(name).length, -Resources.svgEnd.length)
       .replace(Resources.formatTile(accent), String.empty)
@@ -38,5 +41,16 @@ export class TrayBuilder {
     const marks = (hasDot ? Resources.formatTrayDot(markColour) : String.empty) + (hasRing ? Resources.formatTrayRing(markColour) : String.empty);
 
     return start + Resources.trayGapsStart + gaps + Resources.trayGapsEnd + glyph + Resources.trayGroupEnd + marks + Resources.svgEnd;
+  }
+
+  private static glyphColourOf(style: TrayStyle): string {
+    switch (style) {
+      case TrayStyle.Template:
+        return Resources.templateColour;
+      case TrayStyle.OnDark:
+        return Logos.inkOn(Background.Dark);
+      case TrayStyle.OnLight:
+        return Logos.inkOn(Background.Light);
+    }
   }
 }

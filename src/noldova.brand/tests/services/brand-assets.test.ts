@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, NoldovaSansRounded, RasterFormat, type RasterFile, SfntFile, TrayBuilder, TrayState } from "@noldova/brand";
+import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, NoldovaSansRounded, RasterFormat, type RasterFile, SfntFile, TrayBuilder, TrayState, TrayStyle } from "@noldova/brand";
 
 import { PngPixels } from "../fixtures/png-pixels.js";
 
@@ -58,6 +58,7 @@ export class BrandAssetsTests {
         "icons/teamrun.ico ico 16,24,32,48,64,128,256", "icons/teamrun-favicon.ico ico 16,32,48", "icons/teamrun.icns icns 16,32,64,128,256,512,1024",
         ...["idle", "unread", "running", "both"].flatMap(t => [
           `icons/tray/teamrun/tray-${t}.ico ico 16,20,24,32,40,48`, `icons/tray/teamrun/tray-${t}.png png 32`, `icons/tray/teamrun/tray-${t}@2x.png png 64`,
+          `icons/tray/teamrun/tray-${t}-light.ico ico 16,20,24,32,40,48`, `icons/tray/teamrun/tray-${t}-light.png png 32`, `icons/tray/teamrun/tray-${t}-light@2x.png png 64`,
           `icons/tray/teamrun/tray-${t}Template.png png 16`, `icons/tray/teamrun/tray-${t}Template@2x.png png 32`
         ])
       ]),
@@ -70,7 +71,7 @@ export class BrandAssetsTests {
       const app = Object.values(App).find(t => AppIcons.fileOf(t) === asset.path);
       const trays = asset.rasterFiles.filter(t => BrandAssetsTests.isTray(t));
 
-      Assert.areEqual(Object.isUndefined(app) ? 0 : 20, trays.length, asset.path);
+      Assert.areEqual(Object.isUndefined(app) ? 0 : 32, trays.length, asset.path);
       for (const file of trays) {
         for (const image of file.images)
           Assert.areEqual(file.path.includes("Template") ? "#000000" : null, image.colour, file.path);
@@ -86,8 +87,9 @@ export class BrandAssetsTests {
       const asset = new BrandAssets().sources().find(t => t.path === AppIcons.fileOf(app));
       for (const file of asset?.rasterFiles.filter(t => BrandAssetsTests.isTray(t)) ?? []) {
         const state = Object.values(TrayState).find(t => file.path.includes(`/tray-${t}`)) ?? TrayState.Idle;
+        const style = file.path.includes("Template") ? TrayStyle.Template : file.path.includes("-light") ? TrayStyle.OnLight : TrayStyle.OnDark;
         for (const image of file.images)
-          Assert.areEqual(tray.build(app, source, state, file.path.includes("Template")), image.build(source), `${file.path} ${image.size}`);
+          Assert.areEqual(tray.build(app, source, state, style), image.build(source), `${file.path} ${image.size}`);
       }
     }
   }
@@ -111,7 +113,7 @@ export class BrandAssetsTests {
   }
 
   @TestMethod
-  public async shipsCommitlinesTrayWithTheDotAtTheTopRightTheRingAtTheBottomRightAndAGapAroundEach(): Promise<void> {
+  public async shipsCommitlinesTrayWithTheDotAtTheTopRightTheRingAtTheBottomRightAGapAroundEachAndADarkGlyphForALightTaskbar(): Promise<void> {
     const at = async (state: string, file: string, x: number, y: number): Promise<string> => {
       const pixel = new PngPixels(await BrandAssetsTests.shippedAsync(`icons/tray/commitline/tray-${state}${file}`)).at(x, y);
 
@@ -124,6 +126,8 @@ export class BrandAssetsTests {
     Assert.areEqual("#000000/255", await at("running", "Template@2x.png", 30, 25));
     Assert.areEqual(0, Number((await at("running", "Template@2x.png", 25, 25)).split("/")[1]));
     Assert.areEqual("#ffffff/255", await at("idle", ".png", 20, 10));
+    Assert.areEqual("#3b3b3b/255", await at("idle", "-light.png", 20, 10));
+    Assert.areEqual("#0c8a76/255", await at("unread", "-light.png", 25, 5));
     Assert.areEqual("#0c8a76/255", await at("both", ".png", 25, 5));
     Assert.areEqual("#0c8a76/255", await at("both", ".png", 30, 25));
   }

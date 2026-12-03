@@ -12,6 +12,7 @@ export { Background } from "../enums/background.js";
 export { Logo } from "../enums/logo.js";
 export { RasterFormat } from "../enums/raster-format.js";
 export { TrayState } from "../enums/tray-state.js";
+export { TrayStyle } from "../enums/tray-style.js";
 export { BrandException } from "../exceptions/brand.exception.js";
 export { AppIcons } from "../models/app-icons.js";
 export { AssetSource } from "../models/asset-source.js";

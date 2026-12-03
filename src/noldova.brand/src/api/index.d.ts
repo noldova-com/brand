@@ -2323,17 +2323,37 @@ export declare enum TrayState {
 }
 
 /**
+ * How a tray glyph is drawn: a macOS template image, or for a dark or a light Windows taskbar or Linux panel.
+ */
+export declare enum TrayStyle {
+  /**
+   * A macOS template image: the glyph and its marks in black alone, with alpha, which macOS colours for the menu bar.
+   */
+  Template = "template",
+
+  /**
+   * A white glyph, for a dark taskbar or panel: the files `tray-<state>.ico` and `.png`.
+   */
+  OnDark = "on-dark",
+
+  /**
+   * A `#3b3b3b` glyph, for a light taskbar or panel: the files `tray-<state>-light.ico` and `.png`.
+   */
+  OnLight = "on-light"
+}
+
+/**
  * Builds an app's tray glyph for a state: the icon's glyph without its tile, in the tile's glyph area, its strokes a quarter wider, in black
- * for a macOS template image or white for Windows and Linux, with the state's marks in the app's colour, or black in a template, and the glyph
- * cut away 1 pixel at 16 pixels around each mark.
+ * for a macOS template image, white for a dark taskbar or `#3b3b3b` for a light one, with the state's marks in the app's colour, or black in a
+ * template, and the glyph cut away 1 pixel at 16 pixels around each mark.
  *
  * @example
  * ```ts
  * import { readFile } from "node:fs/promises";
  *
- * import { App, TrayBuilder, TrayState } from "@noldova/brand";
+ * import { App, TrayBuilder, TrayState, TrayStyle } from "@noldova/brand";
  *
- * const svg = new TrayBuilder().build(App.Commitline, await readFile("icons/commitline.svg", "utf8"), TrayState.Unread, true);
+ * const svg = new TrayBuilder().build(App.Commitline, await readFile("icons/commitline.svg", "utf8"), TrayState.Unread, TrayStyle.Template);
  * ```
  */
 export declare class TrayBuilder {
@@ -2343,7 +2363,7 @@ export declare class TrayBuilder {
    * @param app The app the source draws.
    * @param source The app's icon source, which {@link IconBuilder.build} checks.
    * @param state The state whose marks the glyph shows.
-   * @param isTemplate Whether to draw a macOS template image, in black alone, or a white glyph for Windows and Linux.
+   * @param style A macOS template image, in black alone, or a glyph for a dark or a light Windows taskbar or Linux panel.
    * @returns The SVG, a 320 by 320 view box of the icon's 512.
    * @throws {@link BrandException} synchronously, when the source breaks an icon's rules.
    *
@@ -2351,12 +2371,12 @@ export declare class TrayBuilder {
    * ```ts
    * import { readFile } from "node:fs/promises";
    *
-   * import { App, TrayBuilder, TrayState } from "@noldova/brand";
+   * import { App, TrayBuilder, TrayState, TrayStyle } from "@noldova/brand";
    *
-   * const svg = new TrayBuilder().build(App.TeamRun, await readFile("icons/teamrun.svg", "utf8"), TrayState.Idle, false);
+   * const svg = new TrayBuilder().build(App.TeamRun, await readFile("icons/teamrun.svg", "utf8"), TrayState.Idle, TrayStyle.OnDark);
    * ```
    */
-  public build(app: App, source: string, state: TrayState, isTemplate: boolean): string;
+  public build(app: App, source: string, state: TrayState, style: TrayStyle): string;
 }
 
 /**

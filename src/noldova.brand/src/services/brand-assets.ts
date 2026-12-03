@@ -10,6 +10,7 @@ import { App } from "../enums/app.js";
 import { Background } from "../enums/background.js";
 import { Logo } from "../enums/logo.js";
 import { TrayState } from "../enums/tray-state.js";
+import { TrayStyle } from "../enums/tray-style.js";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { AppIcons } from "../models/app-icons.js";
 import { AssetSource } from "../models/asset-source.js";
@@ -36,6 +37,7 @@ export class BrandAssets {
   private static readonly TRAY_ICO_SIZES: readonly number[] = [16, 20, 24, 32, 40, 48];
   private static readonly TRAY_PNG_SIZE: number = 32;
   private static readonly TRAY_TEMPLATE_SIZE: number = 16;
+  private static readonly TRAY_STYLES: ReadonlyMap<TrayStyle, string> = new Map([[TrayStyle.OnDark, String.empty], [TrayStyle.OnLight, Resources.trayLightSuffix]]);
 
   public folders(): string[] {
     return [Resources.iconsFolder, Resources.logosFolder];
@@ -96,13 +98,16 @@ export class BrandAssets {
     const tray = new TrayBuilder();
     const files: RasterFile[] = [];
     for (const state of Object.values(TrayState)) {
-      const images = (sizes: readonly number[], isTemplate: boolean): RasterImage[] =>
-        sizes.map(size => new RasterImage(size, (source: string) => tray.build(app, source, state, isTemplate), isTemplate ? Resources.templateColour : null));
-      files.push(new IcoFile(Resources.formatTrayFile(app, state, Resources.trayIcoSuffix), images(BrandAssets.TRAY_ICO_SIZES, false)));
-      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayPngSuffix), images([BrandAssets.TRAY_PNG_SIZE], false)));
-      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayPngLargeSuffix), images([2 * BrandAssets.TRAY_PNG_SIZE], false)));
-      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateSuffix), images([BrandAssets.TRAY_TEMPLATE_SIZE], true)));
-      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateLargeSuffix), images([2 * BrandAssets.TRAY_TEMPLATE_SIZE], true)));
+      const images = (sizes: readonly number[], style: TrayStyle): RasterImage[] =>
+        sizes.map(size => new RasterImage(size, (source: string) => tray.build(app, source, state, style), style === TrayStyle.Template ? Resources.templateColour : null));
+      for (const [style, light] of BrandAssets.TRAY_STYLES) {
+        files.push(new IcoFile(Resources.formatTrayFile(app, state, light + Resources.trayIcoSuffix), images(BrandAssets.TRAY_ICO_SIZES, style)));
+        files.push(new PngFile(Resources.formatTrayFile(app, state, light + Resources.trayPngSuffix), images([BrandAssets.TRAY_PNG_SIZE], style)));
+        files.push(new PngFile(Resources.formatTrayFile(app, state, light + Resources.trayPngLargeSuffix), images([2 * BrandAssets.TRAY_PNG_SIZE], style)));
+      }
+
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateSuffix), images([BrandAssets.TRAY_TEMPLATE_SIZE], TrayStyle.Template)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateLargeSuffix), images([2 * BrandAssets.TRAY_TEMPLATE_SIZE], TrayStyle.Template)));
     }
 
     return files;

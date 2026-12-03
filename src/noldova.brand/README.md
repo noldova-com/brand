@@ -95,15 +95,18 @@ The package also holds each app's tray icon, its icon's glyph without the tile, 
 | `tray-running` | a ring at the bottom right |
 | `tray-both` | the dot and the ring |
 
-Each state comes in five files:
+Each state comes in eight files:
 
 | File | Sizes | For |
 |---|---|---|
-| `tray-<state>.ico` | 16, 20, 24, 32, 40 and 48 px in one file | Windows, white |
-| `tray-<state>.png` and `tray-<state>@2x.png` | 32 and 64 px | Linux, white |
+| `tray-<state>.ico` | 16, 20, 24, 32, 40 and 48 px in one file | A dark Windows taskbar, white |
+| `tray-<state>.png` and `tray-<state>@2x.png` | 32 and 64 px | A dark Linux panel, white |
+| `tray-<state>-light.ico` | 16, 20, 24, 32, 40 and 48 px in one file | A light Windows taskbar, `#3b3b3b` |
+| `tray-<state>-light.png` and `tray-<state>-light@2x.png` | 32 and 64 px | A light Linux panel, `#3b3b3b` |
 | `tray-<state>Template.png` and `tray-<state>Template@2x.png` | 16 and 32 px | The macOS menu bar, a template image in black with alpha, which macOS colours for the bar |
 
-In the white files a mark takes the app's colour; in a template image it is black, like the glyph.
+Noldova Desktop shows the `-light` files when the system's theme is light, and the white ones otherwise.
+In the white and `-light` files a mark takes the app's colour; in a template image it is black, like the glyph.
 The glyph is cut away around each mark, so the mark reads apart from it.
 An app copies the files of the states it shows from `icons/tray/<app>/` into its `assets/icons/tray/`, and leaves out the rest.
 
