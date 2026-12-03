@@ -23,6 +23,8 @@ const assets = new brand.BrandAssets();
 
 class SvgRenderer {
   private static readonly LARGEST: number = 1024;
+  private static readonly PNG_HEIGHT: number = 20;
+  private static readonly PNG_WIDTH: number = 16;
 
   private readonly browser: Browser;
   private readonly page: Page;
@@ -46,7 +48,13 @@ class SvgRenderer {
     return await this.page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
   }
 
-  public async pixelsAsync(png: Uint8Array): Promise<Brand.ImagePixels> {
+  public async pixelsAsync(png: Uint8Array, image: Brand.RasterImage): Promise<Brand.ImagePixels> {
+    if (Object.isNull(image.colour)) {
+      const header = new DataView(png.buffer, png.byteOffset, png.byteLength);
+
+      return new brand.ImagePixels(header.getUint32(SvgRenderer.PNG_WIDTH), header.getUint32(SvgRenderer.PNG_HEIGHT), new Uint8Array());
+    }
+
     const found: { width: number; height: number; data: number[] } = await this.page.evaluate(async (base64: string) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
@@ -88,7 +96,7 @@ try {
       const rendered: Brand.RenderedImage[] = [];
       for (const image of rasterFile.images) {
         const png = await renderer.renderAsync(image.build(text), image.size);
-        rasterFile.check(image, await renderer.pixelsAsync(png));
+        rasterFile.check(image, await renderer.pixelsAsync(png, image));
         rendered.push(new brand.RenderedImage(image.size, png));
       }
 
