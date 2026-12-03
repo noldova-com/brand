@@ -6,13 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { PairValue } from "./pair-value.js";
+
 export class PairSet {
   private static readonly ENTRY: number = 6;
   private static readonly RECORD: number = 4;
   public readonly first: number;
-  public readonly seconds: readonly (readonly [number, number])[];
+  public readonly seconds: readonly PairValue[];
 
-  public constructor(first: number, seconds: readonly (readonly [number, number])[]) {
+  public constructor(first: number, seconds: readonly PairValue[]) {
     this.first = first;
     this.seconds = seconds;
   }

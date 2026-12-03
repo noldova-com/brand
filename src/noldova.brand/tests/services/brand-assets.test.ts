@@ -203,6 +203,6 @@ export class BrandAssetsTests {
   }
 
   private static hex(pixel: readonly number[]): string {
-    return `#${pixel.slice(0, 3).map(t => t.toString(16).padStart(2, "0")).join("")}`;
+    return `#${pixel.slice(0, 3).map(t => t.toString(16).padStart(2, "0")).join(String.empty)}`;
   }
 }

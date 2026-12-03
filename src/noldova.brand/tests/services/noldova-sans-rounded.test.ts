@@ -12,6 +12,9 @@ import { Assert, TestClass, TestData, TestMethod } from "@noldova/context.testin
 import { BrandException, CurveSegment, Glyph, LineSegment, NoldovaSansRounded, Point } from "@noldova/brand";
 import type { Segment } from "@noldova/brand";
 
+import { GlyphExtent } from "../fixtures/glyph-extent.js";
+import { InnerBend } from "../fixtures/inner-bend.js";
+
 @TestClass
 export class NoldovaSansRoundedTests {
   private static readonly WORDMARK_LETTERS: readonly string[] = ["A", "C", "D", "E", "I", "L", "M", "N", "O", "R", "T", "U", "V"];
@@ -111,8 +114,8 @@ export class NoldovaSansRoundedTests {
   @TestMethod
   public async drawsTheWordmarksAAsTheVTurnedOverWithinTheCapHeight(): Promise<void> {
     const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
-    const a = NoldovaSansRoundedTests.extent(font.glyphOf("A"));
-    const v = NoldovaSansRoundedTests.extent(font.glyphOf("V"));
+    const a = new GlyphExtent(font.glyphOf("A"));
+    const v = new GlyphExtent(font.glyphOf("V"));
 
     Assert.areEqual(v.left.toFixed(6), a.left.toFixed(6));
     Assert.areEqual(v.right.toFixed(6), a.right.toFixed(6));
@@ -226,16 +229,6 @@ export class NoldovaSansRoundedTests {
     return new NoldovaSansRounded(NoldovaSansRoundedTests.sourceOf(`"I": {"advance": 150, "contours": ${contours}}`));
   }
 
-  private static extent(glyph: Glyph): { left: number; right: number; top: number; bottom: number } {
-    const points = glyph.contours.flat().flatMap(t => Array.from({ length: 17 }, (_, step) => t.at(step / 16)));
-    return {
-      left: Math.min(...points.map(t => t.x)),
-      right: Math.max(...points.map(t => t.x)),
-      top: Math.max(...points.map(t => t.y)),
-      bottom: Math.min(...points.map(t => t.y))
-    };
-  }
-
   private static sourceGlyphsOf(text: string): Map<string, Glyph> {
     const glyphs = NoldovaSansRoundedTests.fieldsOf(NoldovaSansRoundedTests.fieldsOf(JSON.parse(text)).get("glyphs"));
     return new Map([...glyphs].map(([character, glyph]) => [character,
@@ -300,17 +293,17 @@ export class NoldovaSansRoundedTests {
   }
 
   private static tightestInnerBend(glyph: Glyph): number {
-    return Math.min(...NoldovaSansRoundedTests.innerBends(glyph).map(([, bend]) => bend));
+    return Math.min(...NoldovaSansRoundedTests.innerBends(glyph).map(t => t.radius));
   }
 
   private static tightPoints(glyph: Glyph, below: number): Point[] {
     const tips = NoldovaSansRoundedTests.sharpInnerTips(glyph).map(([segment]) => segment?.end ?? new Point(0, 0));
     return NoldovaSansRoundedTests.innerBends(glyph)
-      .filter(([point, bend]) => bend < below && !tips.some(t => t.minus(point).length < 20))
-      .map(([point]) => point);
+      .filter(bend => bend.radius < below && !tips.some(t => t.minus(bend.point).length < 20))
+      .map(t => t.point);
   }
 
-  private static innerBends(glyph: Glyph): (readonly [Point, number])[] {
+  private static innerBends(glyph: Glyph): InnerBend[] {
     return glyph.contours.flatMap(contour => {
       const left = glyph.fillsLeftOf(contour);
       const points = contour.filter(t => t.length > 1e-6).flatMap(t => Array.from({ length: 32 }, (_, step) => t.at(step / 32)));
@@ -318,7 +311,7 @@ export class NoldovaSansRoundedTests {
         const incoming = point.minus(points.at(index - 1) ?? point);
         const outgoing = (points[(index + 1) % points.length] ?? point).minus(point);
         const turn = Math.atan2(incoming.cross(outgoing), incoming.dot(outgoing));
-        const bend: readonly [Point, number] = [point, (incoming.length + outgoing.length) / 2 / Math.abs(turn)];
+        const bend = new InnerBend(point, (incoming.length + outgoing.length) / 2 / Math.abs(turn));
         return incoming.length > 1e-9 && outgoing.length > 1e-9 && turn !== 0 && Math.abs(turn) <= Math.PI / 2 && turn > 0 !== left ? [bend] : [];
       });
     });

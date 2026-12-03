@@ -11,6 +11,7 @@ import { BrandException } from "../exceptions/brand.exception.js";
 import { FontBytes } from "../models/font-bytes.js";
 import type { KerningPair } from "../models/kerning-pair.js";
 import { PairSet } from "../models/pair-set.js";
+import { PairValue } from "../models/pair-value.js";
 import { SfntTable } from "../models/sfnt-table.js";
 import { Resources } from "../resources.js";
 
@@ -24,7 +25,7 @@ export class GposWriter {
   private static readonly NO_FEATURE: number = 0xffff;
   private static readonly PAIR_LOOKUP: number = 2;
   private static readonly PAIR_FORMAT: number = 1;
-  private static readonly SCRIPT_COUNT: number = 2;
+  private static readonly SCRIPT_COUNT_SIZE: number = 2;
   private static readonly SCRIPT_RECORD: number = 6;
   private static readonly SUBTABLE_BUDGET: number = 60000;
   private static readonly SUBTABLE_HEADER: number = 14;
@@ -53,18 +54,18 @@ export class GposWriter {
     if (kerning.length === 0)
       throw new BrandException(Resources.noKerning);
 
-    const sets = new Map<number, [number, number][]>();
+    const sets = new Map<number, PairValue[]>();
     for (const pair of kerning) {
       const left = glyphIds.get(pair.left);
       const right = glyphIds.get(pair.right);
       if (Object.isUndefined(left) || Object.isUndefined(right))
         throw new BrandException(Resources.formatNotAGlyphPair(pair.left, pair.right));
 
-      sets.set(left, [...sets.get(left) ?? [], [right, pair.value]]);
+      sets.set(left, [...sets.get(left) ?? [], new PairValue(right, pair.value)]);
     }
 
     return [...sets].sort(([first], [second]) => first - second)
-      .map(([first, seconds]) => new PairSet(first, seconds.sort(([one], [other]) => one - other)));
+      .map(([first, seconds]) => new PairSet(first, seconds.sort((one, other) => one.second - other.second)));
   }
 
   private static subtablesOf(sets: readonly PairSet[]): Uint8Array[] {
@@ -110,9 +111,9 @@ export class GposWriter {
       bytes.uint16(set.first);
     for (const set of sets) {
       bytes.uint16(set.seconds.length);
-      for (const [second, value] of set.seconds) {
-        bytes.uint16(second);
-        bytes.int16(value);
+      for (const pair of set.seconds) {
+        bytes.uint16(pair.second);
+        bytes.int16(pair.value);
       }
     }
 
@@ -166,7 +167,7 @@ export class GposWriter {
     scripts.uint16(Resources.gposScripts.length);
     Resources.gposScripts.forEach((tag, index) => {
       scripts.tag(tag);
-      scripts.uint16(GposWriter.SCRIPT_COUNT + Resources.gposScripts.length * GposWriter.SCRIPT_RECORD + index * scriptBytes.length);
+      scripts.uint16(GposWriter.SCRIPT_COUNT_SIZE + Resources.gposScripts.length * GposWriter.SCRIPT_RECORD + index * scriptBytes.length);
     });
     for (const _ of Resources.gposScripts)
       scripts.raw(scriptBytes);

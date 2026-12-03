@@ -53,7 +53,7 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 | `models/sfnt-table.ts`, `models/sfnt-file.ts` | `SfntTable`, one table of an OpenType file; `SfntFile`, an OpenType file read into its tables, with a table added or patched, and written with each table's checksum and the file's |
 | `services/gpos-writer.ts` | `GposWriter`, which writes the kerning as a `GPOS` table of pair adjustments, split into subtables that each stay within the format's offsets |
 | `services/woff2-writer.ts` | `Woff2Writer`, which writes an OpenType file as WOFF2, its tables untransformed and compressed by the function it is given |
-| `models/font-bytes.ts`, `models/pair-set.ts` | The font writers' own, which the package doesn't export: `FontBytes`, a growing big-endian byte buffer; `PairSet`, one first glyph's kerning pairs |
+| `models/font-bytes.ts`, `models/pair-set.ts`, `models/pair-value.ts` | The font writers' own, which the package doesn't export: `FontBytes`, a growing big-endian byte buffer; `PairSet`, one first glyph's kerning pairs; `PairValue`, one pair's second glyph and its kerning |
 | `services/wordmark-setter.ts` | `WordmarkSetter`, which sets a wordmark's source, and Noldova's icon's, in the font |
 | `enums/raster-format.ts` | `RasterFormat`, PNG, ICO or ICNS, the formats of the files rendered from an icon |
 | `models/rendered-image.ts` | `RenderedImage`, one PNG rendered at a size |

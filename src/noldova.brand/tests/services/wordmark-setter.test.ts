@@ -8,6 +8,7 @@
 
 import { readFile } from "node:fs/promises";
 
+import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
 import { BrandException, Logo, Logos, NoldovaIcon, NoldovaSansRounded, WordmarkSetter, Wordmarks } from "@noldova/brand";
 
@@ -39,7 +40,7 @@ export class WordmarkSetterTests {
       `  ${NoldovaIcon.edgeAt(512)}`,
       "  <path fill=\"#3b3b3b\" d=\"M"].join("\n")));
     Assert.isTrue(source.endsWith("Z\"/>\n</svg>\n"));
-    const numbers = (/ d="([^"]*)"/u.exec(source)?.[1] ?? "").split(/[A-Z ]/u).filter(t => t.length > 0).map(Number);
+    const numbers = (/ d="([^"]*)"/u.exec(source)?.[1] ?? String.empty).split(/[A-Z ]/u).filter(t => t.length > 0).map(Number);
     const xs = numbers.filter((_, index) => index % 2 === 0);
     const ys = numbers.filter((_, index) => index % 2 === 1);
     Assert.areEqual("241.165 270.835 148 364", [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].join(" "));

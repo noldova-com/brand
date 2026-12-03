@@ -14,7 +14,6 @@ export class Resources {
   public static readonly commitlineName: string = "Commitline";
   public static readonly currentColour: string = "currentColor";
   public static readonly desktopName: string = "Desktop";
-  public static readonly emptyText: string = "";
   public static readonly fontCopyright: string = "Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter). Copyright (c) 2026 Noldova, for Noldova Sans Rounded, derived from Inter through Noldova Sans.";
   public static readonly fontFamilyName: string = "Noldova Sans Rounded";
   public static readonly fontFolder: string = "fonts";
