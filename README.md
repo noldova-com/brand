@@ -31,7 +31,7 @@ Each is drawn in one colour, and the build makes a file for dark backgrounds, in
 
 ## Package
 
-`@noldova/brand` exports the group colours, each app's icon and each logo; [its README](src/noldova.brand/README.md) shows how an app uses them.
+`@noldova/brand` exports the group colours, each app's icon and each logo, and ships Noldova Sans Rounded Bold as `fonts/noldova-sans-rounded-bold.otf` and `.woff2`, with its licence, `fonts/OFL.txt`; [its README](src/noldova.brand/README.md) shows how an app uses them.
 The icons are TeamRun's, Commitline's, Desktop's, Terminal's, Commander's and Browser's, and Noldova's own, one SVG source each in [`icons/`](icons), the logos are in [`logos/`](logos), and the colours are written once, in [`group-colours.ts`](src/noldova.brand/src/models/group-colours.ts).
 [documents/ARCHITECTURE.md](documents/ARCHITECTURE.md) says how the package is built from them.
 
@@ -47,7 +47,7 @@ npm test
 
 `npm run build` installs the locked development packages, TypeScript, Node.js's type declarations, the test runner `@noldova/context.testing`, Playwright and the `pipelines` command of `@noldova/tools.pipelines.github`, when `node_modules` doesn't hold them, without running install scripts; installs Playwright's headless Chromium when it isn't installed; then that command builds, packs and installs the package, as `build.json` lists it, into `_build/` and `_packages/`.
 The package takes its version from `version.json`.
-After the compile, the build checks each source in `icons/` and `logos/` and writes the files the package ships beside its code: for each icon its SVG, and its PNG, `.ico`, `.icns` and dock images, which headless Chromium renders from that SVG at each size; for each logo two SVGs; it fails, naming the file and the rule, when either folder holds anything but one source for each app, Noldova's icon and each logo, or when a source breaks a rule `IconBuilder` or `LogoBuilder` checks, among them that it sets colours only by `fill` and `stroke` attributes in double quotes and gives every shape a fill.
+After the compile, the build checks each source in `icons/` and `logos/` and writes the files the package ships beside its code: for each icon its SVG, and its PNG, `.ico`, `.icns` and dock images, which headless Chromium renders from that SVG at each size; for each logo two SVGs; and Noldova Sans Rounded Bold's OpenType and WOFF2 files, every character of the font's source rounded and kerned, which opentype.js, a development package only the build uses, and Node.js's own Brotli write; it fails, naming the file and the rule, when either folder holds anything but one source for each app, Noldova's icon and each logo, or when a source breaks a rule `IconBuilder` or `LogoBuilder` checks, among them that it sets colours only by `fill` and `stroke` attributes in double quotes and gives every shape a fill.
 Before the build, `npm run build` type-checks the build script in `src/noldova.brand/scripts/` against the package's code.
 `npm test` compiles and runs the package's tests and fails unless they cover all of its source.
 

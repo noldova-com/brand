@@ -1141,6 +1141,24 @@ export declare class Glyph {
    */
   public static areaOf(contour: readonly Segment[]): number;
 
+  /**
+   * Tells which side of one of its contours the glyph fills, by the glyph's nonzero winding half a unit to each side of the contour's first segment
+   * whose two sides differ, so a shape inside a counter, as the "R" inside "®", and a contour that overlaps another, as the cedilla of "Ç", each get their own side.
+   *
+   * @param contour One of the glyph's contours, as {@link Glyph.contours} holds it.
+   * @returns Whether its ink is on its left; for a contour whose sides never differ, whether it runs counter-clockwise.
+   *
+   * @example
+   * ```ts
+   * import { Glyph, LineSegment, Point } from "@noldova/brand";
+   *
+   * const corners = [new Point(0, 0), new Point(10, 0), new Point(10, 10), new Point(0, 10)];
+   * const square = new Glyph([corners.map((t, index) => new LineSegment(t, corners[(index + 1) % corners.length] ?? t))]);
+   * const left = square.fillsLeftOf(square.contours[0] ?? []); // true
+   * ```
+   */
+  public fillsLeftOf(contour: readonly Segment[]): boolean;
+
   /** The leftmost x of its ink, from 17 points along each segment, both ends included. */
   public get left(): number;
 
@@ -1171,13 +1189,13 @@ export declare class Glyph {
  * Rounds a glyph's corners and stroke ends, as Noldova Sans Rounded is drawn from Noldova Sans Bold.
  *
  * @remarks
- * It works in three passes over each contour:
+ * It works in three passes over each contour, taking inner and outer from the side of it the glyph fills, {@link Glyph.fillsLeftOf}:
  * - A curve shorter than 30 units between two lines, a corner's small rounding, becomes the sharp corner where the lines meet.
  * - A line no longer than three outer radii between two outer corners, such as the flat foot of a "V", becomes one tip where its
  *   neighbours meet, when they turn by at least 100 degrees, meet outside the glyph, and the circle touching both at the line's
  *   depth is no wider than two outer radii.
  * - An inner corner that turns by more than 90 degrees, a counter's tip such as the two inside an "N", stays sharp, and each
- *   edge running into it from the corner before, when it bows by no more than 30 units, as a stem's taper does, becomes one
+ *   edge running into it from the corner before, when it bows by no more than 3 % of its length, as a stem's taper does, becomes one
  *   straight line in the direction of its longest line, so a stem's inner edge stays exactly vertical; when both edges do, the tip
  *   moves to where those lines cross. An edge that bows more, such as the bowl of an "R", keeps its curve.
  * - Every other corner that turns by 20 degrees or more becomes a circular arc: an outer corner of `outerRadius`, an inner one of
@@ -1185,7 +1203,8 @@ export declare class Glyph {
  *   stem's square end becomes a half circle. Each arc leaves and meets its segments along their own directions where they are cut,
  *   so a curve joins its arc with no kink.
  * - An inner corner's arc may cut past a short segment into the ones joined smoothly after it, up to half of that run of
- *   segments, so it still gets the full `innerRadius`.
+ *   segments, so it still gets the full `innerRadius`; the only corner of a counter, whose run goes round the whole counter to
+ *   itself, cuts up to a quarter of it, so the counter keeps its shape.
  *
  * @example
  * ```ts
@@ -1222,7 +1241,7 @@ export declare class GlyphRounder {
   /**
    * Rounds a glyph.
    *
-   * @param glyph The glyph, with its outer contours running the way its largest contour runs.
+   * @param glyph The glyph, filled by the nonzero rule, its contours running either way.
    * @returns The rounded glyph; the given one is unchanged.
    *
    * @example
@@ -1241,13 +1260,14 @@ export declare class GlyphRounder {
 }
 
 /**
- * Noldova Sans Rounded, the wordmarks' typeface: the capitals of Noldova Sans Bold, from Inter under the SIL Open Font License 1.1,
- * with their ends and corners rounded.
+ * Noldova Sans Rounded Bold: Noldova Sans Bold, from Inter under the SIL Open Font License 1.1, with its ends and corners rounded.
+ * The wordmarks are set in it.
  *
  * @remarks
- * Its source, `fonts/noldova-sans-rounded/glyphs.json` in the repository, holds Noldova Sans Bold's outlines of the letters the
- * wordmarks use; `fonts/noldova-sans-rounded/OFL.txt` is its licence. Its "A" has no outline of its own: it is the "V" turned over,
- * with no crossbar, as in the wordmarks.
+ * Its source, `fonts/noldova-sans-rounded/glyphs.json` in the repository, holds Noldova Sans Bold's metrics, each character's
+ * outline and advance, and its kerning; `fonts/noldova-sans-rounded/OFL.txt` is its licence. The wordmarks' "A", from
+ * {@link NoldovaSansRounded.glyphOf}, is the "V" turned over, with no crossbar; the font's own "A", from
+ * {@link NoldovaSansRounded.fontGlyphOf}, keeps its crossbar.
  *
  * @example
  * ```ts
@@ -1256,7 +1276,7 @@ export declare class GlyphRounder {
  * import { NoldovaSansRounded } from "@noldova/brand";
  *
  * const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
- * const letters = font.letters; // ["A", "C", "D", "E", "I", "L", "M", "N", "O", "R", "T", "U", "V"]
+ * const count = font.characters.length; // 240
  * ```
  */
 export declare class NoldovaSansRounded {
@@ -1266,38 +1286,53 @@ export declare class NoldovaSansRounded {
   public static readonly innerRadius: number;
   /** The path of its source from the repository's root, `"fonts/noldova-sans-rounded/glyphs.json"`; the package doesn't ship it. */
   public static readonly source: string;
+  /** Its units to the em. */
+  public readonly unitsPerEm: number;
+  /** The height of its ascender above the baseline, in its units. */
+  public readonly ascender: number;
+  /** The depth of its descender, in its units, negative below the baseline. */
+  public readonly descender: number;
   /** The height of its capitals, in its units. */
   public readonly capHeight: number;
+  /** The height of its lowercase "x", in its units. */
+  public readonly xHeight: number;
+  /** Its kerning pairs, in its source's order. */
+  public readonly kerning: readonly KerningPair[];
 
   /**
    * Reads the font's source.
    *
-   * @param source The source's JSON text: an object with `capHeight`, a number, and `glyphs`, which maps each letter to its
-   * contours; a contour is a list of points, the first `[x, y]`, the rest `[x, y]` for a line to it or `[x1, y1, x2, y2, x, y]`
-   * for a curve with those control points.
-   * @throws {@link BrandException} synchronously, when the source lacks `capHeight` or `glyphs`, or a glyph has no contour or a
-   * point of another shape.
+   * @param source The source's JSON text: an object with `unitsPerEm`, `ascender`, `descender`, `capHeight` and `xHeight`,
+   * numbers; `glyphs`, which maps each character to an object with `advance`, a number, and `contours`, a list of contours;
+   * and `kerning`, a list of `[left, right, value]` pairs. A contour is a list of points, the first `[x, y]`, the rest `[x, y]`
+   * for a line to it or `[x1, y1, x2, y2, x, y]` for a curve with those control points; a character with no ink, such as the
+   * space, has no contour.
+   * @throws {@link BrandException} synchronously, when the source lacks a metric, `glyphs` or `kerning`, a kerning pair has
+   * another shape, or a glyph lacks its advance or has a point of another shape.
    * @throws `SyntaxError` synchronously, when the source isn't JSON.
    *
    * @example
    * ```ts
    * import { NoldovaSansRounded } from "@noldova/brand";
    *
-   * const font = new NoldovaSansRounded("{\"capHeight\": 700, \"glyphs\": {\"I\": [[[0, 0], [150, 0], [150, 700], [0, 700]]]}}");
+   * const font = new NoldovaSansRounded(JSON.stringify({
+   *   unitsPerEm: 1000, ascender: 969, descender: -241, capHeight: 700, xHeight: 500, kerning: [],
+   *   glyphs: { I: { advance: 150, contours: [[[0, 0], [150, 0], [150, 700], [0, 700]]] } }
+   * }));
    * ```
    */
   public constructor(source: string);
 
-  /** The letters it draws, in order: its source's, and "A" when its source draws "V". */
-  public get letters(): string[];
+  /** The characters it draws, in order of their code points. */
+  public get characters(): string[];
 
   /**
-   * Gives a letter's rounded outline.
+   * Gives a wordmark letter's rounded outline: the "A" is the "V" turned over, with no crossbar.
    *
-   * @param letter A capital it draws.
+   * @param letter A character it draws, or "A" when it draws "V".
    * @returns The glyph, in its units, rounded by a {@link GlyphRounder} of {@link NoldovaSansRounded.outerRadius} and
    * {@link NoldovaSansRounded.innerRadius}.
-   * @throws {@link BrandException} synchronously, when it doesn't draw the letter, naming the ones it does.
+   * @throws {@link BrandException} synchronously, when it doesn't draw the letter, naming the characters it does.
    *
    * @example
    * ```ts
@@ -1310,6 +1345,355 @@ export declare class NoldovaSansRounded {
    * ```
    */
   public glyphOf(letter: string): Glyph;
+
+  /**
+   * Gives a character's rounded outline and advance, as the font file draws it.
+   *
+   * @param character A character it draws.
+   * @returns The character, its advance and its glyph, in its units, rounded as {@link NoldovaSansRounded.glyphOf} rounds them.
+   * @throws {@link BrandException} synchronously, when it doesn't draw the character, naming the ones it does.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { NoldovaSansRounded } from "@noldova/brand";
+   *
+   * const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+   * const a = font.fontGlyphOf("a");
+   * ```
+   */
+  public fontGlyphOf(character: string): FontGlyph;
+}
+
+/**
+ * A character of {@link NoldovaSansRounded}: its advance and rounded glyph.
+ *
+ * @example
+ * ```ts
+ * import { readFile } from "node:fs/promises";
+ *
+ * import { NoldovaSansRounded } from "@noldova/brand";
+ *
+ * const font = new NoldovaSansRounded(await readFile(NoldovaSansRounded.source, "utf8"));
+ * const advance = font.fontGlyphOf("a").advance;
+ * ```
+ */
+export declare class FontGlyph {
+  /** The character. */
+  public readonly character: string;
+  /** How far the pen moves after it, in the font's units. */
+  public readonly advance: number;
+  /** Its outline, in the font's units; a character with no ink has no contour. */
+  public readonly glyph: Glyph;
+
+  /**
+   * Makes a character's glyph.
+   *
+   * @param character The character.
+   * @param advance How far the pen moves after it, in the font's units.
+   * @param glyph Its outline.
+   *
+   * @example
+   * ```ts
+   * import { FontGlyph, Glyph } from "@noldova/brand";
+   *
+   * const space = new FontGlyph(" ", 248, new Glyph([]));
+   * ```
+   */
+  public constructor(character: string, advance: number, glyph: Glyph);
+}
+
+/**
+ * A kerning pair: how much closer, or further apart, two characters sit when one follows the other.
+ *
+ * @example
+ * ```ts
+ * import { KerningPair } from "@noldova/brand";
+ *
+ * const to = new KerningPair("T", "o", -61);
+ * ```
+ */
+export declare class KerningPair {
+  /** The first character. */
+  public readonly left: string;
+  /** The character after it. */
+  public readonly right: string;
+  /** The change to the first character's advance, in the font's units, negative to bring them closer. */
+  public readonly value: number;
+
+  /**
+   * Makes a kerning pair.
+   *
+   * @param left The first character.
+   * @param right The character after it.
+   * @param value The change to the first character's advance, in the font's units.
+   *
+   * @example
+   * ```ts
+   * import { KerningPair } from "@noldova/brand";
+   *
+   * const to = new KerningPair("T", "o", -61);
+   * ```
+   */
+  public constructor(left: string, right: string, value: number);
+}
+
+/**
+ * One table of an OpenType font file.
+ *
+ * @example
+ * ```ts
+ * import { SfntTable } from "@noldova/brand";
+ *
+ * const table = new SfntTable("GPOS", new Uint8Array(10));
+ * ```
+ */
+export declare class SfntTable {
+  /** Its four-character tag, such as `"head"` or `"CFF "`. */
+  public readonly tag: string;
+  /** Its bytes, without padding. */
+  public readonly data: Uint8Array;
+
+  /**
+   * Makes a table.
+   *
+   * @param tag Its four-character tag.
+   * @param data Its bytes.
+   *
+   * @example
+   * ```ts
+   * import { SfntTable } from "@noldova/brand";
+   *
+   * const table = new SfntTable("GPOS", new Uint8Array(10));
+   * ```
+   */
+  public constructor(tag: string, data: Uint8Array);
+}
+
+/**
+ * An OpenType font file's tables, which it writes back with its table directory and checksums.
+ *
+ * @example
+ * ```ts
+ * import { readFile } from "node:fs/promises";
+ *
+ * import { SfntFile } from "@noldova/brand";
+ *
+ * const font = SfntFile.read(await readFile("font.otf"));
+ * const bold = font.patched("head", 44, [0, 1]).toBytes();
+ * ```
+ */
+export declare class SfntFile {
+  /** The file's version: `0x4f54544f`, "OTTO", for CFF outlines, or `0x00010000` for TrueType ones. */
+  public readonly version: number;
+  /** Its tables, sorted by tag. */
+  public readonly tables: readonly SfntTable[];
+
+  /**
+   * Makes a font file of these tables.
+   *
+   * @param version The file's version.
+   * @param tables Its tables, in any order.
+   *
+   * @example
+   * ```ts
+   * import { SfntFile, SfntTable } from "@noldova/brand";
+   *
+   * const font = new SfntFile(0x4f54544f, [new SfntTable("GPOS", new Uint8Array(10))]);
+   * ```
+   */
+  public constructor(version: number, tables: readonly SfntTable[]);
+
+  /**
+   * Reads a font file's tables.
+   *
+   * @param bytes The file.
+   * @returns The font file.
+   * @throws {@link BrandException} synchronously, when its header, table directory or a table runs past its end.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { SfntFile } from "@noldova/brand";
+   *
+   * const tags = SfntFile.read(await readFile("font.otf")).tables.map(t => t.tag);
+   * ```
+   */
+  public static read(bytes: Uint8Array): SfntFile;
+
+  /**
+   * Sums bytes as OpenType checksums them: big-endian 32-bit words, the last one padded with zeros, modulo 2³².
+   *
+   * @param data The bytes.
+   * @returns The checksum.
+   *
+   * @example
+   * ```ts
+   * import { SfntFile } from "@noldova/brand";
+   *
+   * const sum = SfntFile.checksumOf(new Uint8Array([0, 0, 0, 1, 2])); // 0x02000001
+   * ```
+   */
+  public static checksumOf(data: Uint8Array): number;
+
+  /**
+   * Gives a table.
+   *
+   * @param tag The table's tag.
+   * @returns The table.
+   * @throws {@link BrandException} synchronously, when the file has no such table.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { SfntFile } from "@noldova/brand";
+   *
+   * const head = SfntFile.read(await readFile("font.otf")).tableOf("head");
+   * ```
+   */
+  public tableOf(tag: string): SfntTable;
+
+  /**
+   * Adds a table, or replaces the one of its tag.
+   *
+   * @param table The table.
+   * @returns A new font file with it.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { SfntFile, SfntTable } from "@noldova/brand";
+   *
+   * const font = SfntFile.read(await readFile("font.otf")).withTable(new SfntTable("GPOS", new Uint8Array(10)));
+   * ```
+   */
+  public withTable(table: SfntTable): SfntFile;
+
+  /**
+   * Writes bytes into a table, for a field a font library doesn't write, such as `head.macStyle`.
+   *
+   * @param tag The table's tag.
+   * @param offset Where the bytes start, from the table's start.
+   * @param bytes The bytes.
+   * @returns A new font file with the table changed.
+   * @throws {@link BrandException} synchronously, when the file has no such table or the bytes run past its end.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { SfntFile } from "@noldova/brand";
+   *
+   * const bold = SfntFile.read(await readFile("font.otf")).patched("head", 44, [0, 1]);
+   * ```
+   */
+  public patched(tag: string, offset: number, bytes: readonly number[]): SfntFile;
+
+  /**
+   * Writes the file: its header, its table directory sorted by tag with each table's checksum, its tables each padded to four
+   * bytes, and `head.checkSumAdjustment` set so the whole file sums to `0xB1B0AFBA`.
+   *
+   * @returns The file's bytes.
+   *
+   * @example
+   * ```ts
+   * import { readFile, writeFile } from "node:fs/promises";
+   *
+   * import { SfntFile } from "@noldova/brand";
+   *
+   * await writeFile("font.otf", SfntFile.read(await readFile("font.otf")).toBytes());
+   * ```
+   */
+  public toBytes(): Uint8Array;
+}
+
+/**
+ * Writes a font's kerning as an OpenType GPOS table: one `kern` feature for the default and Latin scripts, whose lookup holds
+ * pair adjustments of the first glyph's advance through extension subtables, so no 16-bit offset overflows however many pairs
+ * there are.
+ *
+ * @example
+ * ```ts
+ * import { GposWriter, KerningPair } from "@noldova/brand";
+ *
+ * const gpos = new GposWriter().write([new KerningPair("T", "o", -61)], new Map([["T", 1], ["o", 2]]));
+ * ```
+ */
+export declare class GposWriter {
+  /** The largest a pair adjustment subtable grows before the next one starts, 60000 bytes. */
+  public static readonly subtableBudget: number;
+
+  /**
+   * Writes the table.
+   *
+   * @param kerning The kerning pairs.
+   * @param glyphIds Each character's glyph id in the font file.
+   * @returns The GPOS table.
+   * @throws {@link BrandException} synchronously, when there is no pair, a pair names a character with no glyph id, a value
+   * doesn't fit 16 bits, or one glyph kerns against more glyphs than one subtable holds.
+   *
+   * @example
+   * ```ts
+   * import { GposWriter, KerningPair } from "@noldova/brand";
+   *
+   * const gpos = new GposWriter().write([new KerningPair("T", "o", -61)], new Map([["T", 1], ["o", 2]]));
+   * ```
+   */
+  public write(kerning: readonly KerningPair[], glyphIds: ReadonlyMap<string, number>): SfntTable;
+}
+
+/**
+ * Writes a font file as WOFF2: its tables unchanged, compressed as one Brotli stream by the compressor it is given.
+ *
+ * @example
+ * ```ts
+ * import { readFile, writeFile } from "node:fs/promises";
+ * import { brotliCompressSync, constants } from "node:zlib";
+ *
+ * import { SfntFile, Woff2Writer } from "@noldova/brand";
+ *
+ * const writer = new Woff2Writer(t => brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_FONT } }));
+ * await writeFile("font.woff2", writer.write(SfntFile.read(await readFile("font.otf"))));
+ * ```
+ */
+export declare class Woff2Writer {
+  /**
+   * Makes a writer.
+   *
+   * @param compress Compresses bytes with Brotli.
+   *
+   * @example
+   * ```ts
+   * import { brotliCompressSync } from "node:zlib";
+   *
+   * import { Woff2Writer } from "@noldova/brand";
+   *
+   * const writer = new Woff2Writer(t => brotliCompressSync(t));
+   * ```
+   */
+  public constructor(compress: (data: Uint8Array) => Uint8Array);
+
+  /**
+   * Writes the font file as WOFF2.
+   *
+   * @param font The font file.
+   * @returns The WOFF2 file's bytes, padded to four bytes.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   * import { brotliCompressSync } from "node:zlib";
+   *
+   * import { SfntFile, Woff2Writer } from "@noldova/brand";
+   *
+   * const woff2 = new Woff2Writer(t => brotliCompressSync(t)).write(SfntFile.read(await readFile("font.otf")));
+   * ```
+   */
+  public write(font: SfntFile): Uint8Array;
 }
 
 /**
@@ -1362,7 +1746,7 @@ export declare class WordmarkLayout {
  * ```
  */
 export declare class WordmarkLetter {
-  /** The letter, one of {@link NoldovaSansRounded.letters}. */
+  /** The letter, one of {@link NoldovaSansRounded.characters}. */
   public readonly letter: string;
   /** The gap from the ink of the letter before it to its own ink, in the wordmark's units; the first letter's is 0. */
   public readonly gap: number;

@@ -14,6 +14,8 @@ import { type Browser, chromium, type Page } from "playwright";
 
 import type * as Brand from "../src/api/index.js";
 
+import { FontFiles } from "./font-files.ts";
+
 const buildFolder = process.argv[3] ?? "";
 const brand: typeof Brand = await import(pathToFileURL(join(buildFolder, "api", "index.js")).href);
 const assets = new brand.BrandAssets();
@@ -69,6 +71,8 @@ try {
       await writeFile(join(buildFolder, rasterFile.path), rasterFile.write(rendered));
     }
   }
+
+  await FontFiles.buildAsync(brand, buildFolder);
 }
 catch (exception) {
   if (!(exception instanceof brand.BrandException))

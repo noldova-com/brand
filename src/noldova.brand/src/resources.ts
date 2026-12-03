@@ -14,25 +14,37 @@ export class Resources {
   public static readonly currentColour: string = "currentColor";
   public static readonly desktopName: string = "Desktop";
   public static readonly emptyText: string = "";
+  public static readonly fontMetrics: readonly string[] = ["unitsPerEm", "ascender", "descender", "capHeight", "xHeight"];
   public static readonly fontSource: string = "fonts/noldova-sans-rounded/glyphs.json";
+  public static readonly gposScripts: readonly string[] = ["DFLT", "latn"];
+  public static readonly gposTag: string = "GPOS";
+  public static readonly headTag: string = "head";
   public static readonly iconsFolder: string = "icons";
+  public static readonly kernTag: string = "kern";
   public static readonly listJoin: string = ", ";
   public static readonly logosFolder: string = "logos";
   public static readonly noColour: string = "none";
   public static readonly noldovaIconLetter: string = "N";
   public static readonly noldovaFileName: string = "noldova";
   public static readonly noldovaName: string = "Noldova";
+  public static readonly noKerning: string = "A GPOS table needs at least one kerning pair.";
   public static readonly quote: string = "\"";
   public static readonly slash: string = "/";
   public static readonly space: string = " ";
   public static readonly svgEnd: string = "</svg>";
   public static readonly svgViewBoxStart: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"";
+  public static readonly tagLength: number = 4;
   public static readonly tagJoin: string = "><";
   public static readonly tagEnd: string = ">";
   public static readonly teamRunName: string = "TeamRun";
   public static readonly terminalName: string = "Terminal";
   public static readonly turnedFromLetter: string = "V";
   public static readonly turnedLetter: string = "A";
+  public static readonly woff2Tags: readonly string[] = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf",
+    "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern", "LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS",
+    "GSUB", "EBSC", "JSTF", "MATH", "CBDT", "CBLC", "COLR", "CPAL", "SVG ", "sbix", "acnt", "avar", "bdat", "bloc", "bsln", "cvar", "fdsc",
+    "feat", "fmtx", "fvar", "gvar", "hsty", "just", "lcar", "mort", "morx", "opbd", "prop", "trak", "Zapf", "Silf", "Glat", "Gloc", "Feat",
+    "Sill"];
 
   public static formatIconFile(file: string): string {
     return `icons/${file}.svg`;
@@ -198,14 +210,42 @@ export class Resources {
   }
 
   public static formatNotAFontSource(path: string): string {
-    return `${path} must be a JSON object with capHeight, a number, and glyphs, each letter's contours.`;
+    return `${path} must be a JSON object with unitsPerEm, ascender, descender, capHeight and xHeight, numbers, glyphs, each character's glyph, and kerning, a list of [left, right, value] pairs.`;
   }
 
   public static formatNotAGlyph(letter: string): string {
-    return `The glyph of "${letter}" must be a list of contours, each a list of points that starts with [x, y] and goes on with [x, y] for a line or [x1, y1, x2, y2, x, y] for a curve.`;
+    return `The glyph of "${letter}" must be an object with advance, a number, and contours, a list of contours, each a list of points that starts with [x, y] and goes on with [x, y] for a line or [x1, y1, x2, y2, x, y] for a curve.`;
   }
 
   public static formatNoGlyph(letter: string, letters: string): string {
     return `Noldova Sans Rounded has no "${letter}"; it draws ${letters}.`;
+  }
+
+  public static formatNotATag(tag: string): string {
+    return `"${tag}" is not a table tag: a tag is four characters of one byte each.`;
+  }
+
+  public static formatOutOfRange(kind: string, value: string): string {
+    return `${value} doesn't fit a font file's ${kind}.`;
+  }
+
+  public static formatNotAnSfnt(length: string): string {
+    return `The ${length} bytes are not an OpenType font: its table directory or a table runs past the end.`;
+  }
+
+  public static formatNoTable(tag: string): string {
+    return `The font has no "${tag}" table.`;
+  }
+
+  public static formatPatchPastEnd(tag: string, offset: string, length: string): string {
+    return `A patch at ${offset} runs past the end of the "${tag}" table, ${length} bytes long.`;
+  }
+
+  public static formatNotAGlyphPair(left: string, right: string): string {
+    return `The font kerns "${left}" and "${right}", but it has no glyph for one of them.`;
+  }
+
+  public static formatPairSetTooLarge(glyph: string, count: string): string {
+    return `Glyph ${glyph} kerns against ${count} glyphs, more than one GPOS subtable holds.`;
   }
 }

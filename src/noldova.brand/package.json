@@ -10,7 +10,8 @@
       "default": "./api/index.js"
     },
     "./icons/*": "./icons/*",
-    "./logos/*": "./logos/*"
+    "./logos/*": "./logos/*",
+    "./fonts/*": "./fonts/*"
   },
   "sideEffects": false,
   "license": "SEE LICENSE IN LICENSE",
