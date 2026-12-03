@@ -17,9 +17,18 @@ import type * as Brand from "../src/api/index.js";
 
 import { FontFiles } from "./font-files.ts";
 
-const buildFolder = process.argv[3] ?? String.empty;
+const buildFolder = process.argv[3];
+if (Object.isUndefined(buildFolder))
+  throw new Error("The asset build needs the build folder as its second argument.");
+
 const brand: typeof Brand = await import(pathToFileURL(join(buildFolder, "api", "index.js")).href);
 const assets = new brand.BrandAssets();
+
+interface CanvasPixels {
+  readonly data: number[];
+  readonly height: number;
+  readonly width: number;
+}
 
 class SvgRenderer {
   private static readonly LARGEST: number = 1024;
@@ -28,6 +37,7 @@ class SvgRenderer {
 
   private readonly browser: Browser;
   private readonly page: Page;
+  private readonly rendered: Map<string, Uint8Array> = new Map<string, Uint8Array>();
 
   private constructor(browser: Browser, page: Page) {
     this.browser = browser;
@@ -42,6 +52,18 @@ class SvgRenderer {
   }
 
   public async renderAsync(svg: string, size: number): Promise<Uint8Array> {
+    const key = `${size} ${svg}`;
+    const known = this.rendered.get(key);
+    if (!Object.isUndefined(known))
+      return known;
+
+    const png = await this.drawAsync(svg, size);
+    this.rendered.set(key, png);
+
+    return png;
+  }
+
+  private async drawAsync(svg: string, size: number): Promise<Uint8Array> {
     await this.page.setContent(`<!doctype html><html><body style="margin:0;background:transparent"><img width="${size}" height="${size}" src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}"></body></html>`);
     await this.page.evaluate("Promise.all([...document.images].map(t => t.decode()))");
 
@@ -55,7 +77,7 @@ class SvgRenderer {
       return new brand.ImagePixels(header.getUint32(SvgRenderer.PNG_WIDTH), header.getUint32(SvgRenderer.PNG_HEIGHT), new Uint8Array());
     }
 
-    const found: { width: number; height: number; data: number[] } = await this.page.evaluate(async (base64: string) => {
+    const found: CanvasPixels = await this.page.evaluate(async (base64: string) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
       await image.decode();

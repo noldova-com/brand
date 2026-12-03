@@ -84,8 +84,10 @@ export class BrandAssetsTests {
     for (const app of Object.values(App)) {
       const source = await readFile(AppIcons.fileOf(app), "utf8");
       const asset = new BrandAssets().sources().find(t => t.path === AppIcons.fileOf(app));
-      for (const file of asset?.rasterFiles.filter(t => BrandAssetsTests.isTray(t)) ?? []) {
-        const state = Object.values(TrayState).find(t => file.path.includes(`/tray-${t}`)) ?? TrayState.Idle;
+      Assert.isDefined(asset, app);
+      for (const file of asset.rasterFiles.filter(t => BrandAssetsTests.isTray(t))) {
+        const state = Object.values(TrayState).find(t => file.path.includes(`/tray-${t}`));
+        Assert.isDefined(state, file.path);
         const style = file.path.includes("Template") ? TrayStyle.Template : TrayStyle.Tile;
         for (const image of file.images)
           Assert.areEqual(tray.build(app, source, state, style), image.build(source), `${file.path} ${image.size}`);
@@ -113,26 +115,20 @@ export class BrandAssetsTests {
 
   @TestMethod
   public async shipsCommitlinesTrayWithTheDotAtTheTopRightTheRingAtTheBottomRightAGapAroundEachAndOnItsTileForWindowsAndLinux(): Promise<void> {
-    const at = async (state: string, file: string, x: number, y: number): Promise<string> => {
-      const pixel = new PngPixels(await BrandAssetsTests.shippedAsync(`icons/tray/commitline/tray-${state}${file}`)).at(x, y);
-
-      return `${BrandAssetsTests.hex(pixel)}/${pixel[3]}`;
-    };
-
-    Assert.areEqual("#000000/255", await at("idle", "Template@2x.png", 20, 10));
-    Assert.areEqual(0, Number((await at("unread", "Template@2x.png", 20, 10)).split("/")[1]));
-    Assert.areEqual("#000000/255", await at("unread", "Template@2x.png", 25, 5));
-    Assert.areEqual("#000000/255", await at("running", "Template@2x.png", 30, 25));
-    Assert.areEqual(0, Number((await at("running", "Template@2x.png", 25, 25)).split("/")[1]));
-    Assert.areEqual("#0c8a76/255", await at("idle", ".png", 24, 6));
-    Assert.areEqual("#ffffff/255", await at("unread", ".png", 24, 6));
-    Assert.areNotEqual("#0c8a76/255", await at("idle", ".png", 20, 10));
-    Assert.areEqual("#0c8a76/255", await at("unread", ".png", 20, 10));
-    Assert.areEqual("#ffffff/255", await at("running", ".png", 28, 24));
-    Assert.areEqual("#0c8a76/255", await at("running", ".png", 24, 24));
-    Assert.areEqual("#ffffff/255", await at("both", ".png", 24, 6));
-    Assert.areEqual("#ffffff/255", await at("both", ".png", 28, 24));
-    Assert.areEqual(0, Number((await at("both", ".png", 31, 0)).split("/")[1]));
+    Assert.areEqual("#000000/255", await BrandAssetsTests.commitlineTrayPixelAsync("idle", "Template@2x.png", 20, 10));
+    Assert.areEqual(0, Number((await BrandAssetsTests.commitlineTrayPixelAsync("unread", "Template@2x.png", 20, 10)).split("/")[1]));
+    Assert.areEqual("#000000/255", await BrandAssetsTests.commitlineTrayPixelAsync("unread", "Template@2x.png", 25, 5));
+    Assert.areEqual("#000000/255", await BrandAssetsTests.commitlineTrayPixelAsync("running", "Template@2x.png", 30, 25));
+    Assert.areEqual(0, Number((await BrandAssetsTests.commitlineTrayPixelAsync("running", "Template@2x.png", 25, 25)).split("/")[1]));
+    Assert.areEqual("#0c8a76/255", await BrandAssetsTests.commitlineTrayPixelAsync("idle", ".png", 24, 6));
+    Assert.areEqual("#ffffff/255", await BrandAssetsTests.commitlineTrayPixelAsync("unread", ".png", 24, 6));
+    Assert.areNotEqual("#0c8a76/255", await BrandAssetsTests.commitlineTrayPixelAsync("idle", ".png", 20, 10));
+    Assert.areEqual("#0c8a76/255", await BrandAssetsTests.commitlineTrayPixelAsync("unread", ".png", 20, 10));
+    Assert.areEqual("#ffffff/255", await BrandAssetsTests.commitlineTrayPixelAsync("running", ".png", 28, 24));
+    Assert.areEqual("#0c8a76/255", await BrandAssetsTests.commitlineTrayPixelAsync("running", ".png", 24, 24));
+    Assert.areEqual("#ffffff/255", await BrandAssetsTests.commitlineTrayPixelAsync("both", ".png", 24, 6));
+    Assert.areEqual("#ffffff/255", await BrandAssetsTests.commitlineTrayPixelAsync("both", ".png", 28, 24));
+    Assert.areEqual(0, Number((await BrandAssetsTests.commitlineTrayPixelAsync("both", ".png", 31, 0)).split("/")[1]));
   }
 
   @TestMethod
@@ -142,11 +138,10 @@ export class BrandAssetsTests {
     for (const asset of new BrandAssets().sources().filter(t => t.rasterFiles.length > 0)) {
       const source = await readFile(asset.path, "utf8");
       const app = Object.values(App).find(t => AppIcons.fileOf(t) === asset.path);
-      const iconAt = (size: number): string => Object.isUndefined(app) ? icons.buildNoldova(source, size) : icons.build(app, source);
       for (const file of asset.rasterFiles.filter(t => !BrandAssetsTests.isTray(t))) {
         const isDock = file.format === RasterFormat.Icns || file.path.includes("-dock-");
         for (const image of file.images)
-          Assert.areEqual(isDock ? dock.build(iconAt(dock.tileAt(image.size))) : iconAt(image.size), image.build(source), `${file.path} ${image.size}`);
+          Assert.areEqual(isDock ? dock.build(BrandAssetsTests.iconOf(icons, app, source, dock.tileAt(image.size))) : BrandAssetsTests.iconOf(icons, app, source, image.size), image.build(source), `${file.path} ${image.size}`);
       }
     }
   }
@@ -157,8 +152,9 @@ export class BrandAssetsTests {
       const tile = BrandAssetsTests.tileOf(asset.path);
       for (const file of asset.rasterFiles.filter(t => t.format === RasterFormat.Png && !BrandAssetsTests.isTray(t))) {
         const [image] = file.images;
+        Assert.isDefined(image, file.path);
         const png = new PngPixels(await BrandAssetsTests.shippedAsync(file.path));
-        BrandAssetsTests.checkImage(png, image?.size ?? 0, tile, file.path.includes("-dock-"), file.path);
+        BrandAssetsTests.checkImage(png, image.size, tile, file.path.includes("-dock-"), file.path);
       }
     }
   }
@@ -262,9 +258,26 @@ export class BrandAssetsTests {
     const middle = Math.round(size / 2);
 
     Assert.areEqual(`${size}x${size}`, `${pixels.width}x${pixels.height}`, label);
-    Assert.isTrue((pixels.at(0, 0)[3] ?? 255) < BrandAssetsTests.CLEAR_ALPHA, label);
+    Assert.isTrue(BrandAssetsTests.alphaAt(pixels, 0, 0) < BrandAssetsTests.CLEAR_ALPHA, label);
     Assert.areEqual(tile, BrandAssetsTests.hex(pixels.at(Math.ceil(start + extent * 0.06), middle)), label);
-    Assert.areEqual(isDock, (pixels.at(Math.floor(start / 2), middle)[3] ?? 255) < BrandAssetsTests.CLEAR_ALPHA, label);
+    Assert.areEqual(isDock, BrandAssetsTests.alphaAt(pixels, Math.floor(start / 2), middle) < BrandAssetsTests.CLEAR_ALPHA, label);
+  }
+
+  private static alphaAt(pixels: PngPixels, x: number, y: number): number {
+    const alpha = pixels.at(x, y)[3];
+    Assert.isDefined(alpha, `${x},${y}`);
+
+    return alpha;
+  }
+
+  private static async commitlineTrayPixelAsync(state: string, file: string, x: number, y: number): Promise<string> {
+    const pixels = new PngPixels(await BrandAssetsTests.shippedAsync(`icons/tray/commitline/tray-${state}${file}`));
+
+    return `${BrandAssetsTests.hex(pixels.at(x, y))}/${BrandAssetsTests.alphaAt(pixels, x, y)}`;
+  }
+
+  private static iconOf(icons: IconBuilder, app: App | undefined, source: string, size: number): string {
+    return Object.isUndefined(app) ? icons.buildNoldova(source, size) : icons.build(app, source);
   }
 
   private static isTray(file: RasterFile): boolean {
