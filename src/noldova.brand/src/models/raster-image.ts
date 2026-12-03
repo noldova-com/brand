@@ -8,10 +8,12 @@
 
 export class RasterImage {
   private readonly builder: (source: string) => string;
+  public readonly colour: string | null;
   public readonly size: number;
 
-  public constructor(size: number, builder: (source: string) => string) {
+  public constructor(size: number, builder: (source: string) => string, colour: string | null = null) {
     this.builder = builder;
+    this.colour = colour;
     this.size = size;
   }
 

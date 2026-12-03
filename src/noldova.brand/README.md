@@ -84,6 +84,32 @@ Keep the tile's corners transparent, as the files have them; never put a PNG on 
 Each icon is built from its one source in the repository's `icons/` folder; never edit or redraw a built icon.
 `IconBuilder` is what builds them: it checks a source and returns the icon the package ships, and an app never needs it.
 
+### Tray
+
+The package also holds each app's tray icon in four states, at `@noldova/brand/icons/tray/<app>/`, under the names Noldova Desktop looks for in an app's `assets/icons/tray/`:
+
+| State | Mark |
+|---|---|
+| `tray-idle` | none |
+| `tray-unread` | a dot at the top right |
+| `tray-running` | a ring at the bottom right |
+| `tray-both` | the dot and the ring |
+
+Each state comes in five files:
+
+| File | Sizes | For |
+|---|---|---|
+| `tray-<state>.ico` | 16, 20, 24, 32, 40 and 48 px in one file | Windows: the app's icon, its glyph on its tile, with white marks on the tile |
+| `tray-<state>.png` and `tray-<state>@2x.png` | 32 and 64 px | Linux: the same |
+| `tray-<state>Template.png` and `tray-<state>Template@2x.png` | 16 and 32 px | The macOS menu bar: the glyph without its tile, its strokes a quarter wider, a template image in black with alpha, which macOS colours for the bar |
+
+On Windows and Linux the tile reads on a light and a dark taskbar alike, so there are no `-light` files.
+In a template image the marks are black, like the glyph.
+The glyph is cut away around each mark, so the mark reads apart from it.
+An app copies the files of the states it shows from `icons/tray/<app>/` into its `assets/icons/tray/`, and leaves out the rest.
+
+`TrayBuilder` builds each state's SVG from the app's icon source, and the build checks each rendered image's size and that a template image's visible pixels are all black; an app never needs either.
+
 ### Logos
 
 The package holds each logo twice, for a dark and for a light background, at `@noldova/brand/logos/<logo>-on-<dark or light>.svg`:

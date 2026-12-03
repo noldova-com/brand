@@ -30,6 +30,7 @@ export class Resources {
   public static readonly fontWoff2File: string = "fonts/noldova-sans-rounded-bold.woff2";
   public static readonly gposScripts: readonly string[] = ["DFLT", "latn"];
   public static readonly gposTag: string = "GPOS";
+  public static readonly hash: string = "#";
   public static readonly headTag: string = "head";
   public static readonly iconsFolder: string = "icons";
   public static readonly int16Name: string = "int16";
@@ -51,7 +52,15 @@ export class Resources {
   public static readonly tagJoin: string = "><";
   public static readonly tagEnd: string = ">";
   public static readonly teamRunName: string = "TeamRun";
+  public static readonly templateColour: string = "#000000";
   public static readonly terminalName: string = "Terminal";
+  public static readonly trayIcoSuffix: string = ".ico";
+  public static readonly trayPngSuffix: string = ".png";
+  public static readonly trayPngLargeSuffix: string = "@2x.png";
+  public static readonly trayTemplateSuffix: string = "Template.png";
+  public static readonly trayTemplateLargeSuffix: string = "Template@2x.png";
+  public static readonly trayGapsEnd: string = "</mask></defs><g mask=\"url(#gaps)\">";
+  public static readonly trayGroupEnd: string = "</g>";
   public static readonly turnedFromLetter: string = "V";
   public static readonly turnedLetter: string = "A";
   public static readonly uint8Name: string = "uint8";
@@ -63,6 +72,7 @@ export class Resources {
     "feat", "fmtx", "fvar", "gvar", "hsty", "just", "lcar", "mort", "morx", "opbd", "prop", "trak", "Zapf", "Silf", "Glat", "Gloc", "Feat",
     "Sill"];
   public static readonly woff2TransformedTags: readonly string[] = ["glyf", "loca"];
+  public static readonly zero: string = "0";
 
   public static formatIconFile(file: string): string {
     return `icons/${file}.svg`;
@@ -121,6 +131,46 @@ export class Resources {
 
   public static formatFaviconFile(name: string): string {
     return `icons/${name}-favicon.ico`;
+  }
+
+  public static formatTrayFile(app: string, state: string, suffix: string): string {
+    return `icons/tray/${app}/tray-${state}${suffix}`;
+  }
+
+  public static formatTraySvgStart(name: string): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 96 320 320" role="img" aria-label="${name}">`;
+  }
+
+  public static formatTrayStrokeWidth(width: string): string {
+    return ` stroke-width="${width}"`;
+  }
+
+  public static formatTrayPaint(start: string, colour: string): string {
+    return `${start}${colour}"`;
+  }
+
+  public static formatTrayGapsStart(start: number, extent: number): string {
+    return `<defs><mask id="gaps"><rect x="${start}" y="${start}" width="${extent}" height="${extent}" fill="#ffffff"/>`;
+  }
+
+  public static formatTrayGap(x: number, y: number, radius: number): string {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="#000000"/>`;
+  }
+
+  public static formatTrayDot(x: number, y: number, radius: number, colour: string): string {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="${colour}"/>`;
+  }
+
+  public static formatTrayRing(x: number, y: number, radius: number, width: number, colour: string): string {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="none" stroke="${colour}" stroke-width="${width}"/>`;
+  }
+
+  public static formatPixelSize(path: string, size: string, width: string, height: string): string {
+    return `${path}'s ${size} pixel image rendered at ${width} by ${height} pixels.`;
+  }
+
+  public static formatStrayColour(path: string, size: string, colour: string, found: string): string {
+    return `${path}'s ${size} pixel image is a macOS template image, drawn in ${colour} alone with alpha, but has a pixel of ${found}.`;
   }
 
   public static formatIcnsFile(name: string): string {
