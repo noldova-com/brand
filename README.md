@@ -74,7 +74,7 @@ The slowest test, `WordmarkSetterTests.holdsEachWordmarkSourceAsTheFontSetsIt`, 
 ## Releases
 
 `@noldova/brand` is published to npm from `main` by the release workflow, `.github/workflows/release-npm.yml`, "Release npm packages", which calls `.github`'s shared `release-npm.yml` with the version and the full hash of main's head.
-The publish runs in the `release` environment, with provenance, through npm's trusted publishing and without a stored token, except the package's first publish, which takes the one-time token the `release` environment holds; the workflow passes its secrets to the shared release workflow for that.
+The publish runs in the `release` environment, with provenance, through npm's trusted publishing and without a stored token, except the package's first publish, which takes the one-time token the `release` environment holds as `PUBLISH_TOKEN`: the shared workflow's publish job runs in that environment and reads it there.
 Each version changes `version.json` in a pull request that writes the version's section of [CHANGELOG.md](CHANGELOG.md), from the pull requests merged since the previous version.
 The release tags the commit `v<version>` first, before it builds or publishes; a version whose build or publish then fails keeps its tag, so releasing other changes needs a new version.
 
