@@ -161,6 +161,25 @@ export class GlyphBoundsTests {
   }
 
   @TestMethod
+  public refusesASingleQuotedAttribute(): void {
+    Assert.areEqual(
+      "The Sample icon's glyph gives <path> \"d='M100 100H400'\", which its glyph file can't read; write each attribute as name=\"value\", in double quotes with no space around =.",
+      Assert.throws(() => GlyphBoundsTests.measure("<path d='M100 100H400'/>"), BrandException).message);
+  }
+
+  @TestMethod
+  public refusesSpacesAroundAnAttributesEqualsSign(): void {
+    Assert.areEqual(
+      "The Sample icon's glyph gives <circle> \"stroke-width = \"4\"\", which its glyph file can't read; write each attribute as name=\"value\", in double quotes with no space around =.",
+      Assert.throws(() => GlyphBoundsTests.measure("<circle r=\"5\" stroke-width = \"4\"/>"), BrandException).message);
+  }
+
+  @TestMethod
+  public refusesUnreadTextInAGroupsTag(): void {
+    Assert.isTrue(Assert.throws(() => GlyphBounds.measure("<g transform='rotate(30)'><circle r=\"5\" fill=\"#ffffff\"/></g>", GlyphBoundsTests.SUBJECT), BrandException).message.includes("gives <g> \"transform='rotate(30)'\""));
+  }
+
+  @TestMethod
   public refusesAClosingTagThatClosesNothing(): void {
     Assert.areEqual(
       "The Sample icon's glyph closes <g> before opening it, so its glyph file can't tell which attributes its shapes inherit.",

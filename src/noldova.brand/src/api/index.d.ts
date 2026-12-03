@@ -2443,7 +2443,7 @@ export declare class GlyphBounds {
    * @param subject The icon a failure names, such as `"The Commitline icon"`.
    * @returns The glyph's extent.
    * @throws {@link BrandException} synchronously, naming what it can't measure: another shape, path command or transform, a transformed group, a stroke
-   * without round caps and joins, an attribute that isn't a number, a closing tag that closes nothing, or no shape at all.
+   * without round caps and joins, an attribute that isn't a number or isn't written as name="value", a closing tag that closes nothing, or no shape at all.
    *
    * @example
    * ```ts

@@ -85,6 +85,10 @@ export class GlyphBounds {
       }
 
       const shape = Resources.formatTag(name);
+      const unread = text.replaceAll(GlyphBounds.ATTRIBUTE, String.empty).trim();
+      if (unread !== String.empty)
+        throw new BrandException(Resources.formatUnreadAttributes(subject, shape, unread));
+
       const own = new Map([...text.matchAll(GlyphBounds.ATTRIBUTE)].map(([, key = String.empty, value = String.empty]) => [key, value]));
       const attributes = new Map([...inherited, ...own]);
       if (name === GlyphBounds.GROUP) {
