@@ -17,5 +17,11 @@ export class RasterImageTests {
 
     Assert.areEqual(32, image.size);
     Assert.areEqual("<svg/>!", image.build("<svg/>"));
+    Assert.isNull(image.colour);
+  }
+
+  @TestMethod
+  public keepsTheOneColourItIsDrawnIn(): void {
+    Assert.areEqual("#000000", new RasterImage(16, (source: string) => source, "#000000").colour);
   }
 }

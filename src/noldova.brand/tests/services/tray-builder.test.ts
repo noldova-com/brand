@@ -1,0 +1,98 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { readFile } from "node:fs/promises";
+
+import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
+import { App, AppIcons, BrandException, TrayBuilder, TrayState } from "@noldova/brand";
+
+@TestClass
+export class TrayBuilderTests {
+  private static readonly COMMITLINE_GLYPH: string = "<circle cx=\"216\" cy=\"184\" r=\"28\"/><circle cx=\"320\" cy=\"184\" r=\"28\"/><circle cx=\"216\" cy=\"328\" r=\"28\"/>"
+    + "<path d=\"M216 212V300M320 212v8c0 40-104 30-104 70\"/></g>";
+  private static readonly COMMITLINE_START: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"96 96 320 320\" role=\"img\" aria-label=\"Commitline\">";
+  private static readonly DOT_GAP: string = "<circle cx=\"356\" cy=\"156\" r=\"80\" fill=\"#000000\"/>";
+  private static readonly GAPS_END: string = "</mask></defs><g mask=\"url(#gaps)\">";
+  private static readonly GAPS_START: string = "<defs><mask id=\"gaps\"><rect x=\"96\" y=\"96\" width=\"320\" height=\"320\" fill=\"#ffffff\"/>";
+  private static readonly RING_GAP: string = "<circle cx=\"346\" cy=\"346\" r=\"90\" fill=\"#000000\"/>";
+
+  @TestMethod
+  public async drawsTheIconsGlyphWithoutItsTileInTheTilesGlyphAreaWithStrokesAQuarterWiderInBlackForATemplate(): Promise<void> {
+    const built = new TrayBuilder().build(App.Commitline, await readFile(AppIcons.fileOf(App.Commitline), "utf8"), TrayState.Idle, true);
+
+    Assert.areEqual(
+      `${TrayBuilderTests.COMMITLINE_START}<g fill="none" stroke="#000000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${TrayBuilderTests.COMMITLINE_GLYPH}</svg>`,
+      built);
+  }
+
+  @TestMethod
+  public async drawsTheGlyphInWhiteForWindowsAndLinux(): Promise<void> {
+    const built = new TrayBuilder().build(App.Commitline, await readFile(AppIcons.fileOf(App.Commitline), "utf8"), TrayState.Idle, false);
+
+    Assert.areEqual(
+      `${TrayBuilderTests.COMMITLINE_START}<g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${TrayBuilderTests.COMMITLINE_GLYPH}</svg>`,
+      built);
+  }
+
+  @TestMethod
+  public async widensEachIconsOwnStrokeByAQuarter(): Promise<void> {
+    const built = new TrayBuilder().build(App.Commander, await readFile(AppIcons.fileOf(App.Commander), "utf8"), TrayState.Idle, true);
+
+    Assert.isTrue(built.includes(" stroke-width=\"30\" "));
+    Assert.isFalse(built.includes(" stroke-width=\"24\" "));
+  }
+
+  @TestMethod
+  public async marksUnreadWithADotAtTheTopRightInTheAppsColourCuttingTheGlyphAwayAroundIt(): Promise<void> {
+    const built = new TrayBuilder().build(App.Commitline, await readFile(AppIcons.fileOf(App.Commitline), "utf8"), TrayState.Unread, false);
+
+    Assert.areEqual(
+      `${TrayBuilderTests.COMMITLINE_START}${TrayBuilderTests.GAPS_START}${TrayBuilderTests.DOT_GAP}${TrayBuilderTests.GAPS_END}`
+        + `<g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${TrayBuilderTests.COMMITLINE_GLYPH}</g>`
+        + "<circle cx=\"356\" cy=\"156\" r=\"60\" fill=\"#0c8a76\"/></svg>",
+      built);
+  }
+
+  @TestMethod
+  public async marksRunningWithARingAtTheBottomRightInBlackForATemplate(): Promise<void> {
+    const built = new TrayBuilder().build(App.Commitline, await readFile(AppIcons.fileOf(App.Commitline), "utf8"), TrayState.Running, true);
+
+    Assert.areEqual(
+      `${TrayBuilderTests.COMMITLINE_START}${TrayBuilderTests.GAPS_START}${TrayBuilderTests.RING_GAP}${TrayBuilderTests.GAPS_END}`
+        + `<g fill="none" stroke="#000000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${TrayBuilderTests.COMMITLINE_GLYPH}</g>`
+        + "<circle cx=\"346\" cy=\"346\" r=\"50\" fill=\"none\" stroke=\"#000000\" stroke-width=\"40\"/></svg>",
+      built);
+  }
+
+  @TestMethod
+  public async marksBothWithTheDotAndTheRing(): Promise<void> {
+    const built = new TrayBuilder().build(App.TeamRun, await readFile(AppIcons.fileOf(App.TeamRun), "utf8"), TrayState.Both, false);
+
+    Assert.isTrue(built.includes(`${TrayBuilderTests.GAPS_START}${TrayBuilderTests.DOT_GAP}${TrayBuilderTests.RING_GAP}${TrayBuilderTests.GAPS_END}`));
+    Assert.isTrue(built.endsWith("</g><circle cx=\"356\" cy=\"156\" r=\"60\" fill=\"#3b5bdb\"/>"
+      + "<circle cx=\"346\" cy=\"346\" r=\"50\" fill=\"none\" stroke=\"#3b5bdb\" stroke-width=\"40\"/></svg>"));
+  }
+
+  @TestMethod
+  public async buildsEveryAppsGlyphWithNoTileAndOnlyTheGlyphsColour(): Promise<void> {
+    for (const app of Object.values(App)) {
+      const built = new TrayBuilder().build(app, await readFile(AppIcons.fileOf(app), "utf8"), TrayState.Idle, true);
+
+      Assert.isFalse(built.includes(AppIcons.colourOf(app)), app);
+      Assert.isFalse(built.includes("#ffffff"), app);
+      Assert.isTrue(built.includes("stroke=\"#000000\""), app);
+    }
+  }
+
+  @TestMethod
+  public refusesASourceTheIconBuilderRefuses(): void {
+    const failure = Assert.throws(() => new TrayBuilder().build(App.TeamRun, "<svg/>", TrayState.Idle, true), BrandException);
+
+    Assert.isTrue(failure.message.startsWith("The TeamRun icon's source must start with"));
+  }
+}

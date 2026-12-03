@@ -2061,9 +2061,65 @@ export declare class RenderedImage {
 }
 
 /**
- * One image of a rendered file: its size, and the SVG it is rendered from at that size.
+ * A rendered image's pixels, which the build reads to check each tray file.
+ */
+export declare class ImagePixels {
+  /**
+   * The pixels' red, green, blue and alpha bytes, row by row, not premultiplied.
+   */
+  public readonly data: Uint8Array;
+
+  /**
+   * The image's height, in pixels.
+   */
+  public readonly height: number;
+
+  /**
+   * The image's width, in pixels.
+   */
+  public readonly width: number;
+
+  /**
+   * Holds a rendered image's pixels.
+   *
+   * @param width The image's width, in pixels.
+   * @param height The image's height, in pixels.
+   * @param data Four bytes for each pixel: red, green, blue and alpha.
+   *
+   * @example
+   * ```ts
+   * import { ImagePixels } from "@noldova/brand";
+   *
+   * const pixels = new ImagePixels(1, 1, new Uint8Array([0, 0, 0, 255]));
+   * ```
+   */
+  public constructor(width: number, height: number, data: Uint8Array);
+
+  /**
+   * Finds the first visible pixel of another colour.
+   *
+   * @param colour The colour every visible pixel should have, such as `"#000000"`.
+   * @returns The first visible pixel's colour that differs, such as `"#ff0000"`, or `null` when every visible pixel has the colour.
+   *
+   * @example
+   * ```ts
+   * import { ImagePixels } from "@noldova/brand";
+   *
+   * const stray = new ImagePixels(1, 1, new Uint8Array([255, 0, 0, 255])).strayColourOf("#000000"); // "#ff0000"
+   * ```
+   */
+  public strayColourOf(colour: string): string | null;
+}
+
+/**
+ * One image of a rendered file: its size, the SVG it is rendered from at that size, and the one colour it is drawn in, if it has one.
  */
 export declare class RasterImage {
+  /**
+   * The one colour every visible pixel of the rendered image has, such as `"#000000"` for a macOS template image, or `null` for an image of any colours.
+   */
+  public readonly colour: string | null;
+
   /**
    * The size the image is rendered at, in pixels.
    */
@@ -2074,6 +2130,7 @@ export declare class RasterImage {
    *
    * @param size The size the image is rendered at, in pixels.
    * @param builder Builds the SVG to render from the source's text, throwing {@link BrandException} when the source breaks a rule.
+   * @param colour The one colour the rendered image is drawn in, with alpha, or `null`, the default, for any colours.
    *
    * @example
    * ```ts
@@ -2082,7 +2139,7 @@ export declare class RasterImage {
    * const image = new RasterImage(32, (source: string) => new IconBuilder().buildNoldova(source, 32));
    * ```
    */
-  public constructor(size: number, builder: (source: string) => string);
+  public constructor(size: number, builder: (source: string) => string, colour?: string | null);
 
   /**
    * Builds the SVG to render.
@@ -2156,6 +2213,23 @@ export declare abstract class RasterFile {
   public write(rendered: readonly RenderedImage[]): Uint8Array;
 
   /**
+   * Checks one rendered image of the file: its size, and, when the image names one colour, that every visible pixel has it.
+   *
+   * @param image The image of {@link RasterFile.images} that was rendered.
+   * @param pixels The rendered image's pixels.
+   * @throws {@link BrandException} synchronously, when the pixels are of another size, or a visible pixel is of another colour than the image's.
+   *
+   * @example
+   * ```ts
+   * import { ImagePixels, PngFile, RasterImage } from "@noldova/brand";
+   *
+   * const image = new RasterImage(1, (source: string) => source, "#000000");
+   * new PngFile("icons/aTemplate.png", [image]).check(image, new ImagePixels(1, 1, new Uint8Array([0, 0, 0, 128])));
+   * ```
+   */
+  public check(image: RasterImage, pixels: ImagePixels): void;
+
+  /**
    * Puts the rendered images, already checked against {@link RasterFile.images}, in the file's format.
    *
    * @param rendered The rendered images, in the order and sizes of {@link RasterFile.images}.
@@ -2221,6 +2295,68 @@ export declare class IcnsFile extends RasterFile {
    * {@inheritDoc RasterFile.contain}
    */
   protected contain(rendered: readonly RenderedImage[]): Uint8Array;
+}
+
+/**
+ * The states an app's tray shows, named as Desktop names its tray files, `tray-<state>`.
+ */
+export declare enum TrayState {
+  /**
+   * Nothing to show: the glyph alone.
+   */
+  Idle = "idle",
+
+  /**
+   * Something unread: a dot at the top right.
+   */
+  Unread = "unread",
+
+  /**
+   * Work running: a ring at the bottom right.
+   */
+  Running = "running",
+
+  /**
+   * Both: the dot and the ring.
+   */
+  Both = "both"
+}
+
+/**
+ * Builds an app's tray glyph for a state: the icon's glyph without its tile, in the tile's glyph area, its strokes a quarter wider, in black
+ * for a macOS template image or white for Windows and Linux, with the state's marks in the app's colour, or black in a template, and the glyph
+ * cut away 1 pixel at 16 pixels around each mark.
+ *
+ * @example
+ * ```ts
+ * import { readFile } from "node:fs/promises";
+ *
+ * import { App, TrayBuilder, TrayState } from "@noldova/brand";
+ *
+ * const svg = new TrayBuilder().build(App.Commitline, await readFile("icons/commitline.svg", "utf8"), TrayState.Unread, true);
+ * ```
+ */
+export declare class TrayBuilder {
+  /**
+   * Builds the tray glyph's SVG.
+   *
+   * @param app The app the source draws.
+   * @param source The app's icon source, which {@link IconBuilder.build} checks.
+   * @param state The state whose marks the glyph shows.
+   * @param isTemplate Whether to draw a macOS template image, in black alone, or a white glyph for Windows and Linux.
+   * @returns The SVG, a 320 by 320 view box of the icon's 512.
+   * @throws {@link BrandException} synchronously, when the source breaks an icon's rules.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { App, TrayBuilder, TrayState } from "@noldova/brand";
+   *
+   * const svg = new TrayBuilder().build(App.TeamRun, await readFile("icons/teamrun.svg", "utf8"), TrayState.Idle, false);
+   * ```
+   */
+  public build(app: App, source: string, state: TrayState, isTemplate: boolean): string;
 }
 
 /**

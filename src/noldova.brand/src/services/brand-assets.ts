@@ -9,6 +9,7 @@
 import { App } from "../enums/app.js";
 import { Background } from "../enums/background.js";
 import { Logo } from "../enums/logo.js";
+import { TrayState } from "../enums/tray-state.js";
 import { BrandException } from "../exceptions/brand.exception.js";
 import { AppIcons } from "../models/app-icons.js";
 import { AssetSource } from "../models/asset-source.js";
@@ -24,6 +25,7 @@ import { Resources } from "../resources.js";
 import { DockIcon } from "./dock-icon.js";
 import { IconBuilder } from "./icon-builder.js";
 import { LogoBuilder } from "./logo-builder.js";
+import { TrayBuilder } from "./tray-builder.js";
 
 export class BrandAssets {
   private static readonly DOCK_SIZES: readonly number[] = [512, 1024];
@@ -31,6 +33,9 @@ export class BrandAssets {
   private static readonly ICNS_SIZES: readonly number[] = [16, 32, 64, 128, 256, 512, 1024];
   private static readonly ICO_SIZES: readonly number[] = [16, 24, 32, 48, 64, 128, 256];
   private static readonly PNG_SIZES: readonly number[] = [16, 32, 48, 64, 128, 180, 256, 512, 1024];
+  private static readonly TRAY_ICO_SIZES: readonly number[] = [16, 20, 24, 32, 40, 48];
+  private static readonly TRAY_PNG_SIZE: number = 32;
+  private static readonly TRAY_TEMPLATE_SIZE: number = 16;
 
   public folders(): string[] {
     return [Resources.iconsFolder, Resources.logosFolder];
@@ -43,7 +48,7 @@ export class BrandAssets {
     for (const app of Object.values(App)) {
       const file = AppIcons.fileOf(app);
       const build = (source: string): string => icons.build(app, source);
-      sources.push(new AssetSource(Resources.iconsFolder, file, [new BuiltFile(file, build)], BrandAssets.rasterFilesOf(app, build)));
+      sources.push(new AssetSource(Resources.iconsFolder, file, [new BuiltFile(file, build)], [...BrandAssets.rasterFilesOf(app, build), ...BrandAssets.trayFilesOf(app)]));
     }
 
     const noldovaFiles = [new BuiltFile(NoldovaIcon.file, (source: string) => icons.buildNoldova(source))];
@@ -83,6 +88,22 @@ export class BrandAssets {
     files.push(new IcoFile(Resources.formatIcoFile(name), images(BrandAssets.ICO_SIZES)));
     files.push(new IcoFile(Resources.formatFaviconFile(name), images(BrandAssets.FAVICON_SIZES)));
     files.push(new IcnsFile(Resources.formatIcnsFile(name), dockImages(BrandAssets.ICNS_SIZES)));
+
+    return files;
+  }
+
+  private static trayFilesOf(app: App): RasterFile[] {
+    const tray = new TrayBuilder();
+    const files: RasterFile[] = [];
+    for (const state of Object.values(TrayState)) {
+      const images = (sizes: readonly number[], isTemplate: boolean): RasterImage[] =>
+        sizes.map(size => new RasterImage(size, (source: string) => tray.build(app, source, state, isTemplate), isTemplate ? Resources.templateColour : null));
+      files.push(new IcoFile(Resources.formatTrayFile(app, state, Resources.trayIcoSuffix), images(BrandAssets.TRAY_ICO_SIZES, false)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayPngSuffix), images([BrandAssets.TRAY_PNG_SIZE], false)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayPngLargeSuffix), images([2 * BrandAssets.TRAY_PNG_SIZE], false)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateSuffix), images([BrandAssets.TRAY_TEMPLATE_SIZE], true)));
+      files.push(new PngFile(Resources.formatTrayFile(app, state, Resources.trayTemplateLargeSuffix), images([2 * BrandAssets.TRAY_TEMPLATE_SIZE], true)));
+    }
 
     return files;
   }

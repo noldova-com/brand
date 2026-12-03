@@ -14,7 +14,7 @@ export class IndexTests {
   @TestMethod
   public exportsTheColoursTheIconsTheLogosTheirBuildersTheTypefaceAndItsFontFileWriters(): void {
     Assert.areEqual(
-      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "DockIcon", "FontFileGlyph", "FontGlyph", "Glyph", "GlyphRounder", "GposWriter", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "KerningPair", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "NoldovaSansRoundedFiles", "PngFile", "Point", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage", "Segment", "SfntFile", "SfntTable", "SplitSegment", "Woff2Writer", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
+      JSON.stringify(["App", "AppGroup", "AppIcons", "AssetSource", "Background", "BrandAssets", "BrandException", "BuiltFile", "CurveSegment", "DockIcon", "FontFileGlyph", "FontGlyph", "Glyph", "GlyphRounder", "GposWriter", "GroupColours", "IcnsFile", "IcoFile", "IconBuilder", "IconContainers", "ImagePixels", "KerningPair", "LineSegment", "Logo", "LogoBuilder", "Logos", "NoldovaIcon", "NoldovaSansRounded", "NoldovaSansRoundedFiles", "PngFile", "Point", "RasterFile", "RasterFormat", "RasterImage", "RenderedImage", "Segment", "SfntFile", "SfntTable", "SplitSegment", "TrayBuilder", "TrayState", "Woff2Writer", "WordmarkLayout", "WordmarkLetter", "WordmarkSetter", "Wordmarks"]),
       JSON.stringify(Object.keys(api).sort()));
   }
 }
