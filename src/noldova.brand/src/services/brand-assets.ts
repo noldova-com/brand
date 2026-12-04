@@ -24,6 +24,7 @@ import { RasterFile } from "../models/raster-file.js";
 import { RasterImage } from "../models/raster-image.js";
 import { Resources } from "../resources.js";
 import { DockIcon } from "./dock-icon.js";
+import { GlyphBuilder } from "./glyph-builder.js";
 import { IconBuilder } from "./icon-builder.js";
 import { LogoBuilder } from "./logo-builder.js";
 import { TrayBuilder } from "./tray-builder.js";
@@ -44,12 +45,14 @@ export class BrandAssets {
 
   public sources(): AssetSource[] {
     const icons = new IconBuilder();
+    const glyphs = new GlyphBuilder();
     const logos = new LogoBuilder();
     const sources: AssetSource[] = [];
     for (const app of Object.values(App)) {
       const file = AppIcons.fileOf(app);
       const rasterFiles = [...BrandAssets.rasterFilesOf(app, (source: string) => icons.build(app, source)), ...BrandAssets.trayFilesOf(app)];
-      sources.push(new AssetSource(Resources.iconsFolder, file, [new BuiltFile(file, (source: string) => icons.build(app, source))], rasterFiles));
+      const glyphFiles = Object.values(Background).map(t => new BuiltFile(AppIcons.glyphFileOf(app, t), (source: string) => glyphs.build(app, t, source)));
+      sources.push(new AssetSource(Resources.iconsFolder, file, [new BuiltFile(file, (source: string) => icons.build(app, source)), ...glyphFiles], rasterFiles));
     }
 
     const noldovaFiles = [new BuiltFile(NoldovaIcon.file, (source: string) => icons.buildNoldova(source))];

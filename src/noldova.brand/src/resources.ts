@@ -145,8 +145,20 @@ export class Resources {
     return ` stroke-width="${width}"`;
   }
 
-  public static formatTrayPaint(start: string, colour: string): string {
+  public static formatPaint(start: string, colour: string): string {
     return `${start}${colour}"`;
+  }
+
+  public static formatGlyphFile(app: string, background: string): string {
+    return `icons/${app}-glyph-on-${background}.svg`;
+  }
+
+  public static formatGlyphSvgStart(viewBox: string, name: string): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="${name}">`;
+  }
+
+  public static formatViewBox(left: number, top: number, width: number, height: number): string {
+    return `${left} ${top} ${width} ${height}`;
   }
 
   public static formatTrayGapsStart(start: number, extent: number): string {
@@ -247,6 +259,38 @@ export class Resources {
 
   public static formatLowContrast(name: string, glyph: string, tile: string, contrast: string): string {
     return `The ${name} icon's glyph colour ${glyph} has a contrast of ${contrast}:1 on its tile ${tile}; it must be at least 3:1.`;
+  }
+
+  public static formatUnmeasuredShape(subject: string, shape: string): string {
+    return `${subject}'s glyph draws ${shape}, whose extent its glyph file can't measure; draw the glyph with <g>, <circle>, <ellipse>, <rect> and <path> alone.`;
+  }
+
+  public static formatUnmeasuredCommand(subject: string, command: string): string {
+    return `${subject}'s glyph has a path command ${command}, whose extent its glyph file can't measure; draw its paths with M, L, H, V, C and Z, in either case.`;
+  }
+
+  public static formatUnmeasuredTransform(subject: string, shape: string, transform: string): string {
+    return `${subject}'s glyph transforms ${shape} by "${transform}", whose extent its glyph file can't measure; transform a shape by translate(x y) and rotate(angle) alone, an <ellipse> by translate(x y) alone, and a <g> not at all.`;
+  }
+
+  public static formatSquareStroke(subject: string, shape: string): string {
+    return `${subject}'s glyph strokes ${shape} without round caps and joins, whose extent its glyph file can't measure; give the glyph stroke-linecap="round" and stroke-linejoin="round".`;
+  }
+
+  public static formatUnreadAttributes(subject: string, tag: string, text: string): string {
+    return `${subject}'s glyph gives ${tag} "${text}", which its glyph file can't read; write each attribute as name="value", in double quotes with no space around =.`;
+  }
+
+  public static formatUnopenedTag(subject: string, tag: string): string {
+    return `${subject}'s glyph closes ${tag} before opening it, so its glyph file can't tell which attributes its shapes inherit.`;
+  }
+
+  public static formatEmptyGlyph(subject: string): string {
+    return `${subject}'s glyph draws no shape, so its glyph file has nothing to show.`;
+  }
+
+  public static formatNotANumber(subject: string, shape: string, attribute: string, value: string): string {
+    return `${subject}'s glyph gives ${shape} ${attribute}="${value}", which is not a number.`;
   }
 
   public static formatPoint(x: string, y: string): string {

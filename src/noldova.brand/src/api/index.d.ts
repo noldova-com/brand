@@ -155,6 +155,23 @@ export declare class AppIcons {
    * ```
    */
   public static fileOf(app: App): string;
+
+  /**
+   * Gives the path of an app's built glyph alone, without its tile, inside this package.
+   *
+   * @param app The app.
+   * @param background The background the glyph is shown on: the file for a light one draws it in `#3b3b3b`, and for a dark one in `#ffffff`.
+   * @returns The path from the package's root, with `/` between its parts, such as `"icons/commitline-glyph-on-light.svg"`; the package exports it as
+   * `@noldova/brand/icons/commitline-glyph-on-light.svg`.
+   *
+   * @example
+   * ```ts
+   * import { App, AppIcons, Background } from "@noldova/brand";
+   *
+   * const url = import.meta.resolve(`@noldova/brand/${AppIcons.glyphFileOf(App.Commitline, Background.Dark)}`);
+   * ```
+   */
+  public static glyphFileOf(app: App, background: Background): string;
 }
 
 /**
@@ -2374,6 +2391,103 @@ export declare class TrayBuilder {
    * ```
    */
   public build(app: App, source: string, state: TrayState, style: TrayStyle): string;
+}
+
+/**
+ * The extent of an icon's glyph, its shapes and the strokes around them, in the icon's 512 by 512 units.
+ *
+ * @remarks
+ * It measures `<circle>`, `<ellipse>`, `<rect>` with its rounded corners, and `<path>` of M, L, H, V, C and Z, a curve by where it turns, each
+ * moved by `translate` and turned by `rotate` about the origin, an ellipse moved alone, and widened by half its stroke. A stroke must have round caps and
+ * joins, which reach half its width past a shape on every side.
+ *
+ * @example
+ * ```ts
+ * import { GlyphBounds } from "@noldova/brand";
+ *
+ * const box = GlyphBounds.measure("<circle cx=\"256\" cy=\"256\" r=\"100\" fill=\"#ffffff\"/>", "The Sample icon").viewBox; // "156 156 200 200"
+ * ```
+ */
+export declare class GlyphBounds {
+  /**
+   * The largest y the glyph reaches, its lowest point on the page.
+   */
+  public readonly bottom: number;
+
+  /**
+   * The smallest x the glyph reaches.
+   */
+  public readonly left: number;
+
+  /**
+   * The largest x the glyph reaches.
+   */
+  public readonly right: number;
+
+  /**
+   * The smallest y the glyph reaches.
+   */
+  public readonly top: number;
+
+  /**
+   * The SVG view box around the glyph: its left and top rounded down and its right and bottom rounded up to whole units.
+   *
+   * @returns The box as `"<left> <top> <width> <height>"`, such as `"172 140 192 232"` for Commitline's glyph.
+   */
+  public get viewBox(): string;
+
+  /**
+   * Measures a glyph's shapes.
+   *
+   * @param glyph The glyph's SVG markup, the icon without its `<svg>` element and tile.
+   * @param subject The icon a failure names, such as `"The Commitline icon"`.
+   * @returns The glyph's extent.
+   * @throws {@link BrandException} synchronously, naming what it can't measure: another shape, path command or transform, a transformed group, a stroke
+   * without round caps and joins, an attribute that isn't a number or isn't written as name="value", a closing tag that closes nothing, or no shape at all.
+   *
+   * @example
+   * ```ts
+   * import { GlyphBounds } from "@noldova/brand";
+   *
+   * const right = GlyphBounds.measure("<path d=\"M0 0H100\" fill=\"none\"/>", "The Sample icon").right; // 100
+   * ```
+   */
+  public static measure(glyph: string, subject: string): GlyphBounds;
+}
+
+/**
+ * Builds an app's glyph alone, without its tile, for a site's header or another place that shows the glyph on a page's own background. It is the icon's
+ * own shapes, which {@link IconBuilder.build} checks, in the ink a logo takes on that background, in a view box that ends at the edges of its strokes.
+ *
+ * @example
+ * ```ts
+ * import { readFile } from "node:fs/promises";
+ *
+ * import { App, Background, GlyphBuilder } from "@noldova/brand";
+ *
+ * const svg = new GlyphBuilder().build(App.Commitline, Background.Light, await readFile("icons/commitline.svg", "utf8"));
+ * ```
+ */
+export declare class GlyphBuilder {
+  /**
+   * Builds the glyph's SVG.
+   *
+   * @param app The app the source draws.
+   * @param background The background the glyph is shown on, which gives its ink: `#3b3b3b` on a light one and `#ffffff` on a dark one.
+   * @param source The app's icon source.
+   * @returns The SVG, its view box around the glyph in the icon's units, such as `"172 140 192 232"` for Commitline.
+   * @throws {@link BrandException} synchronously, when the source breaks an icon's rules or {@link GlyphBounds.measure} can't measure its glyph.
+   *
+   * @example
+   * ```ts
+   * import { readFile } from "node:fs/promises";
+   *
+   * import { App, Background, GlyphBuilder } from "@noldova/brand";
+   *
+   * const svg = new GlyphBuilder().build(App.TeamRun, Background.Dark, await readFile("icons/teamrun.svg", "utf8"));
+   * ```
+   */
+  public build(app: App, background: Background, source: string): string;
 }
 
 /**

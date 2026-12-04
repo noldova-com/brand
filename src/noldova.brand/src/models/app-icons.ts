@@ -8,6 +8,7 @@
 
 import { App } from "../enums/app.js";
 import { AppGroup } from "../enums/app-group.js";
+import { Background } from "../enums/background.js";
 import { Resources } from "../resources.js";
 import { GroupColours } from "./group-colours.js";
 
@@ -49,5 +50,9 @@ export class AppIcons {
 
   public static fileOf(app: App): string {
     return Resources.formatIconFile(app);
+  }
+
+  public static glyphFileOf(app: App, background: Background): string {
+    return Resources.formatGlyphFile(app, background);
   }
 }

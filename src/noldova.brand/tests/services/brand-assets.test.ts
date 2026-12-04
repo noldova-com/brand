@@ -30,12 +30,12 @@ export class BrandAssetsTests {
 
     Assert.areEqual(
       JSON.stringify([
-        "icons icons/teamrun.svg: icons/teamrun.svg",
-        "icons icons/commitline.svg: icons/commitline.svg",
-        "icons icons/desktop.svg: icons/desktop.svg",
-        "icons icons/terminal.svg: icons/terminal.svg",
-        "icons icons/commander.svg: icons/commander.svg",
-        "icons icons/browser.svg: icons/browser.svg",
+        "icons icons/teamrun.svg: icons/teamrun.svg icons/teamrun-glyph-on-dark.svg icons/teamrun-glyph-on-light.svg",
+        "icons icons/commitline.svg: icons/commitline.svg icons/commitline-glyph-on-dark.svg icons/commitline-glyph-on-light.svg",
+        "icons icons/desktop.svg: icons/desktop.svg icons/desktop-glyph-on-dark.svg icons/desktop-glyph-on-light.svg",
+        "icons icons/terminal.svg: icons/terminal.svg icons/terminal-glyph-on-dark.svg icons/terminal-glyph-on-light.svg",
+        "icons icons/commander.svg: icons/commander.svg icons/commander-glyph-on-dark.svg icons/commander-glyph-on-light.svg",
+        "icons icons/browser.svg: icons/browser.svg icons/browser-glyph-on-dark.svg icons/browser-glyph-on-light.svg",
         "icons icons/noldova.svg: icons/noldova.svg icons/noldova-16.svg icons/noldova-32.svg icons/noldova-64.svg icons/noldova-256.svg",
         "logos logos/noldova-wordmark.svg: logos/noldova-wordmark-on-dark.svg logos/noldova-wordmark-on-light.svg",
         "logos logos/teamrun-wordmark.svg: logos/teamrun-wordmark-on-dark.svg logos/teamrun-wordmark-on-light.svg",

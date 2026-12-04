@@ -110,6 +110,18 @@ An app copies the files of the states it shows from `icons/tray/<app>/` into its
 
 `TrayBuilder` builds each state's SVG from the app's icon source, and the build checks each rendered image's size and that a template image's visible pixels are all black; an app never needs either.
 
+### Glyphs
+
+The package also holds each app's glyph alone, without its tile, for a site's header or another place that shows the glyph on the page's own background, at `@noldova/brand/icons/<app>-glyph-on-light.svg` and `-on-dark.svg`, `AppIcons.glyphFileOf(app, background)`:
+
+| File | Ink | For |
+|---|---|---|
+| `icons/<app>-glyph-on-light.svg` | `#3b3b3b` | A light background |
+| `icons/<app>-glyph-on-dark.svg` | `#ffffff` | A dark background |
+
+Each is the icon's own glyph, built from its source with the tile taken away, in the wordmarks' ink for that background, and its view box ends at the edges of its strokes, so the glyph's edges are the image's and it lines up with text beside it.
+Show it at its view box's proportions, such as Commitline's 192 by 232, and never recolour or redraw it.
+
 ### Logos
 
 The package holds each logo twice, for a dark and for a light background, at `@noldova/brand/logos/<logo>-on-<dark or light>.svg`:
