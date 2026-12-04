@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version; other pull requests don't edit this file.
 
+## 0.0.3
+
+- Each app's glyph ships alone, without its tile, at `icons/<app>-glyph-on-light.svg`, inked `#3b3b3b`, and `icons/<app>-glyph-on-dark.svg`, inked `#ffffff`, for a site's header or another place that shows the glyph on the page's own background (#17):
+  - each is the tile icon's own shapes, built from its source with the tile taken away, in the wordmarks' ink for that background;
+  - its view box ends at the edges of its strokes, measured from the shapes' exact geometry, so it lines up with text beside it.
+- `AppIcons.glyphFileOf` names an app's glyph file for a background; `GlyphBuilder` builds the glyph's SVG and `GlyphBounds` measures its view box, refusing, so the build fails, any shape, path command, transform, stroke or attribute text it can't measure exactly (#17).
+
 ## 0.0.2
 
 - Each app's tray icon ships in four states, idle, unread, running and both, at `icons/tray/<app>/`, built from the app's icon source (#13):
