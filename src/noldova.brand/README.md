@@ -82,7 +82,10 @@ Beside each SVG, the package ships the same icon in the formats a platform or a 
 `<app>` is the `App` value, or `noldova` for Noldova's own icon, whose sizes are rendered from the SVG built for each, so its edge stays one pixel wide.
 Keep the tile's corners transparent, as the files have them; never put a PNG on a square of colour of its own.
 
-Each icon is built from its one source in the repository's `icons/` folder; never edit or redraw a built icon.
+An icon whose drawing blurs when it's tiny brings a simpler one, `AppIcons.smallFileOf(app)`: Browser's is `icons/browser-small.svg`, with a filled planet.
+Each file above and each tray `.ico` takes it wherever the tile is under 32 px wide, which in the `.icns` is its 16 and 32 px images; show it yourself when you show the SVG that small.
+
+Each icon is built from its source in the repository's `icons/` folder; never edit or redraw a built icon.
 `IconBuilder` is what builds them: it checks a source and returns the icon the package ships, and an app never needs it.
 
 ### Tray

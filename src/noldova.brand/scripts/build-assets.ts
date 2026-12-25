@@ -117,7 +117,7 @@ try {
     for (const rasterFile of source.rasterFiles) {
       const rendered: Brand.RenderedImage[] = [];
       for (const image of rasterFile.images) {
-        const png = await renderer.renderAsync(image.build(text), image.size);
+        const png = await renderer.renderAsync(image.build(Object.isNull(image.path) ? text : await readFile(image.path, "utf8")), image.size);
         rasterFile.check(image, await renderer.pixelsAsync(png, image));
         rendered.push(new brand.RenderedImage(image.size, png));
       }

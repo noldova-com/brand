@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import "@noldova/context.core";
 import { Assert, TestClass, TestMethod } from "@noldova/context.testing";
-import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, NoldovaSansRounded, RasterFormat, type RasterFile, SfntFile, TrayBuilder, TrayState, TrayStyle } from "@noldova/brand";
+import { App, AppIcons, BrandAssets, BrandException, DockIcon, IconBuilder, NoldovaIcon, NoldovaSansRounded, RasterFormat, type RasterFile, type RasterImage, SfntFile, TrayBuilder, TrayState, TrayStyle } from "@noldova/brand";
 
 import { PngPixels } from "../fixtures/png-pixels.js";
 
@@ -36,6 +36,7 @@ export class BrandAssetsTests {
         "icons icons/terminal.svg: icons/terminal.svg icons/terminal-glyph-on-dark.svg icons/terminal-glyph-on-light.svg",
         "icons icons/commander.svg: icons/commander.svg icons/commander-glyph-on-dark.svg icons/commander-glyph-on-light.svg",
         "icons icons/browser.svg: icons/browser.svg icons/browser-glyph-on-dark.svg icons/browser-glyph-on-light.svg",
+        "icons icons/browser-small.svg: icons/browser-small.svg",
         "icons icons/noldova.svg: icons/noldova.svg icons/noldova-16.svg icons/noldova-32.svg icons/noldova-64.svg icons/noldova-256.svg",
         "logos logos/noldova-wordmark.svg: logos/noldova-wordmark-on-dark.svg logos/noldova-wordmark-on-light.svg",
         "logos logos/teamrun-wordmark.svg: logos/teamrun-wordmark-on-dark.svg logos/teamrun-wordmark-on-light.svg",
@@ -89,8 +90,10 @@ export class BrandAssetsTests {
         const state = Object.values(TrayState).find(t => file.path.includes(`/tray-${t}`));
         Assert.isDefined(state, file.path);
         const style = file.path.includes("Template") ? TrayStyle.Template : TrayStyle.Tile;
-        for (const image of file.images)
-          Assert.areEqual(tray.build(app, source, state, style), image.build(source), `${file.path} ${image.size}`);
+        for (const image of file.images) {
+          const drawn = await BrandAssetsTests.drawnFromAsync(image, source);
+          Assert.areEqual(tray.build(app, drawn, state, style), image.build(drawn), `${file.path} ${image.size}`);
+        }
       }
     }
   }
@@ -140,10 +143,35 @@ export class BrandAssetsTests {
       const app = Object.values(App).find(t => AppIcons.fileOf(t) === asset.path);
       for (const file of asset.rasterFiles.filter(t => !BrandAssetsTests.isTray(t))) {
         const isDock = file.format === RasterFormat.Icns || file.path.includes("-dock-");
-        for (const image of file.images)
-          Assert.areEqual(isDock ? dock.build(BrandAssetsTests.iconOf(icons, app, source, dock.tileAt(image.size))) : BrandAssetsTests.iconOf(icons, app, source, image.size), image.build(source), `${file.path} ${image.size}`);
+        for (const image of file.images) {
+          const drawn = await BrandAssetsTests.drawnFromAsync(image, source);
+          const icon = BrandAssetsTests.iconOf(icons, app, drawn, isDock ? dock.tileAt(image.size) : image.size);
+          Assert.areEqual(isDock ? dock.build(icon) : icon, image.build(drawn), `${file.path} ${image.size}`);
+        }
       }
     }
+  }
+
+  @TestMethod
+  public drawsBrowsersTilesUnder32PixelsFromItsSmallVersionAndNoOtherImage(): void {
+    const small: string[] = [];
+    for (const file of new BrandAssets().sources().flatMap(t => t.rasterFiles))
+      for (const image of file.images.filter(t => !Object.isNull(t.path)))
+        small.push(`${file.path} ${image.size} ${image.path}`);
+
+    const trays = ["idle", "unread", "running", "both"].flatMap(t => [16, 20, 24].map(size => `icons/tray/browser/tray-${t}.ico ${size}`));
+
+    const icons = ["browser-16.png 16", "browser.ico 16", "browser.ico 24", "browser-favicon.ico 16", "browser.icns 16", "browser.icns 32"].map(t => `icons/${t}`);
+    Assert.areEqual([...icons, ...trays].map(t => `${t} icons/browser-small.svg`).join("\n"), small.join("\n"));
+  }
+
+  @TestMethod
+  public async shipsBrowsers16PixelIconWithTheSmallVersionsFilledPlanet(): Promise<void> {
+    const small = new PngPixels(await BrandAssetsTests.shippedAsync("icons/browser-16.png"));
+    const large = new PngPixels(await BrandAssetsTests.shippedAsync("icons/browser-32.png"));
+
+    Assert.areEqual("#ffffff", BrandAssetsTests.hex(small.at(7, 6)));
+    Assert.areEqual("#7048e8", BrandAssetsTests.hex(large.at(15, 13)));
   }
 
   @TestMethod
@@ -250,6 +278,10 @@ export class BrandAssetsTests {
       "logos/ must hold exactly logos/commander-wordmark.svg, logos/commitline-wordmark.svg, logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg, "
         + "one source for each, but holds logos/noldova-wordmark.svg, logos/teamrun-wordmark.svg.",
       missing.message);
+  }
+
+  private static async drawnFromAsync(image: RasterImage, source: string): Promise<string> {
+    return Object.isNull(image.path) ? source : await readFile(image.path, "utf8");
   }
 
   private static checkImage(pixels: PngPixels, size: number, tile: string, isDock: boolean, label: string): void {

@@ -42,6 +42,13 @@ export class AppIconsTests {
   }
 
   @TestMethod
+  public namesTheSmallVersionOfAnIconThatBringsOneAndNoneForTheOthers(): void {
+    Assert.areEqual("icons/browser-small.svg", AppIcons.smallFileOf(App.Browser));
+    for (const app of Object.values(App).filter(t => t !== App.Browser))
+      Assert.isNull(AppIcons.smallFileOf(app), app);
+  }
+
+  @TestMethod
   public givesEachGlyphFilesPathInThePackageForItsBackground(): void {
     Assert.areEqual("icons/commitline-glyph-on-light.svg", AppIcons.glyphFileOf(App.Commitline, Background.Light));
     Assert.areEqual("icons/teamrun-glyph-on-dark.svg", AppIcons.glyphFileOf(App.TeamRun, Background.Dark));
