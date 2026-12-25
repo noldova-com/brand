@@ -2381,7 +2381,8 @@ export declare class TrayBuilder {
    * @param state The state whose marks the glyph shows.
    * @param style A macOS template image, in black alone, or the app's tile for Windows and Linux.
    * @returns The SVG: for a template, a 320 by 320 view box of the icon's 512; for the tile, the icon's own 512 by 512.
-   * @throws {@link BrandException} synchronously, when the source breaks an icon's rules.
+   * @throws {@link BrandException} synchronously, when the source breaks an icon's rules, or, for a template, when {@link GlyphBounds.measure} can't
+   * measure its glyph.
    *
    * @example
    * ```ts
