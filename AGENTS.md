@@ -17,5 +17,5 @@ Read the owner before you work on its subject, and change a rule there.
 
 ## Brand
 
-- Each icon and logo has one source here; every other format is built from it, never edited by hand.
+- Each icon and logo has one source here, and an icon that blurs when it's tiny a second, small one; every other format is built from them, never edited by hand.
 - A group's colour changes only by the Owner's decision, and the change reaches every app in the group in one release.

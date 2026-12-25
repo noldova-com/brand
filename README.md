@@ -2,7 +2,7 @@
 
 [![Code license: MIT](https://badgen.net/static/code%20license/MIT/blue)](LICENSE)
 
-Noldova's brand assets in one place: the app icon group colours, one source glyph per app, and the Noldova logos.
+Noldova's brand assets in one place: the app icon group colours, one source glyph per app, with a small version of one that blurs when it's tiny, and the Noldova logos.
 Each build checks them and turns them into the files the npm package `@noldova/brand` ships, which each app pins exactly: each icon as SVG, as PNG at every size an app or a site shows, as a Windows `.ico` and a macOS `.icns`, and as a macOS dock image; each logo as SVG.
 
 ## Icons
