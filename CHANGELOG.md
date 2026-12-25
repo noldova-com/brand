@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version; other pull requests don't edit this file.
 
+## 0.0.4
+
+- Browser's icon is a planet with a ring, in violet `#7048e8`, the colour of the new group `AppGroup.Web`, for apps that go to the web (#23).
+- A macOS tray template shrinks a glyph wider than its image to fit it (#23).
+
 ## 0.0.3
 
 - Each app's glyph ships alone, without its tile, at `icons/<app>-glyph-on-light.svg`, inked `#3b3b3b`, and `icons/<app>-glyph-on-dark.svg`, inked `#ffffff`, for a site's header or another place that shows the glyph on the page's own background (#17):
