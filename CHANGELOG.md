@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version; other pull requests don't edit this file.
 
+## 0.0.5
+
+- An app whose icon blurs when it's tiny can bring a simpler version, `AppIcons.smallFileOf(app)`, and every image whose tile is under 32 px wide is drawn from it; `RasterImage.path` names the source such an image is drawn from (#27).
+- Browser's icon is a bigger, filled planet with the whole ring where its tile is under 32 px wide, also shipped as `icons/browser-small.svg` (#27).
+
 ## 0.0.4
 
 - Browser's icon is a planet with a ring, in violet `#7048e8`, the colour of the new group `AppGroup.Web`, for apps that go to the web (#23).
