@@ -47,7 +47,7 @@ export class GlyphBuilderTests {
       [App.Desktop, "124 148 264 216"],
       [App.Terminal, "140 168 232 176"],
       [App.Commander, "128 134 256 244"],
-      [App.Browser, "128 128 256 256"]
+      [App.Browser, "93 141 326 230"]
     ]);
     Assert.areEqual(Object.values(App).length, boxes.size);
     for (const [app, box] of boxes) {

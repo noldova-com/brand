@@ -20,5 +20,6 @@ export class GroupColoursTests {
     Assert.areEqual("#c2255c", GroupColours.of(AppGroup.Creative));
     Assert.areEqual("#9c36b5", GroupColours.of(AppGroup.Business));
     Assert.areEqual("#495057", GroupColours.of(AppGroup.Platform));
+    Assert.areEqual("#7048e8", GroupColours.of(AppGroup.Web));
   }
 }

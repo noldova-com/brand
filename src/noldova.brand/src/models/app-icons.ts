@@ -39,8 +39,9 @@ export class AppIcons {
       case App.Commander:
         return AppGroup.DeveloperTools;
       case App.Desktop:
-      case App.Browser:
         return AppGroup.Platform;
+      case App.Browser:
+        return AppGroup.Web;
     }
   }
 

@@ -45,7 +45,8 @@ export declare enum AppGroup {
   Communication = "communication",
   Creative = "creative",
   Business = "business",
-  Platform = "platform"
+  Platform = "platform",
+  Web = "web"
 }
 
 /**
@@ -115,13 +116,13 @@ export declare class AppIcons {
    * Gives the group an app belongs to.
    *
    * @param app The app.
-   * @returns The app's group, such as {@link AppGroup.DeveloperTools} for {@link App.Terminal} and {@link AppGroup.Platform} for {@link App.Browser}.
+   * @returns The app's group, such as {@link AppGroup.DeveloperTools} for {@link App.Terminal} and {@link AppGroup.Web} for {@link App.Browser}.
    *
    * @example
    * ```ts
    * import { App, AppGroup, AppIcons } from "@noldova/brand";
    *
-   * const isPlatform = AppIcons.groupOf(App.Browser) === AppGroup.Platform; // true
+   * const isWeb = AppIcons.groupOf(App.Browser) === AppGroup.Web; // true
    * ```
    */
   public static groupOf(app: App): AppGroup;
@@ -2358,8 +2359,9 @@ export declare enum TrayStyle {
 
 /**
  * Builds an app's tray icon for a state. A macOS template image is the icon's glyph without its tile, in the tile's glyph area, its strokes a
- * quarter wider, with black marks, all in black. For Windows and Linux it is the whole icon, with white marks inside the tile's corners. The
- * glyph is cut away 1 pixel at 16 pixels around each mark.
+ * quarter wider, with black marks, all in black; a glyph of filled outlines keeps their width, and a glyph wider than the image is shrunk to
+ * fit it. For Windows and Linux it is the whole icon, with white marks inside the tile's corners. The glyph is cut away 1 pixel at 16 pixels
+ * around each mark.
  *
  * @example
  * ```ts
@@ -2379,7 +2381,8 @@ export declare class TrayBuilder {
    * @param state The state whose marks the glyph shows.
    * @param style A macOS template image, in black alone, or the app's tile for Windows and Linux.
    * @returns The SVG: for a template, a 320 by 320 view box of the icon's 512; for the tile, the icon's own 512 by 512.
-   * @throws {@link BrandException} synchronously, when the source breaks an icon's rules.
+   * @throws {@link BrandException} synchronously, when the source breaks an icon's rules, or, for a template, when {@link GlyphBounds.measure} can't
+   * measure its glyph.
    *
    * @example
    * ```ts

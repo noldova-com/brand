@@ -141,6 +141,10 @@ export class Resources {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 96 320 320" role="img" aria-label="${name}">`;
   }
 
+  public static formatTrayFit(centre: number, scale: string, glyph: string): string {
+    return `<g transform="translate(${centre} ${centre}) scale(${scale}) translate(${-centre} ${-centre})">${glyph}</g>`;
+  }
+
   public static formatTrayStrokeWidth(width: string): string {
     return ` stroke-width="${width}"`;
   }
