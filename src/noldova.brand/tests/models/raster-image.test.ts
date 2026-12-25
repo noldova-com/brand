@@ -24,4 +24,10 @@ export class RasterImageTests {
   public keepsTheOneColourItIsDrawnIn(): void {
     Assert.areEqual("#000000", new RasterImage(16, (source: string) => source, "#000000").colour);
   }
+
+  @TestMethod
+  public namesTheOtherSourceItIsDrawnFromOrNoneWhenLeftOut(): void {
+    Assert.areEqual("icons/a-small.svg", new RasterImage(16, (source: string) => source, null, "icons/a-small.svg").path);
+    Assert.isNull(new RasterImage(16, (source: string) => source).path);
+  }
 }

@@ -158,6 +158,21 @@ export declare class AppIcons {
   public static fileOf(app: App): string;
 
   /**
+   * Gives the path of the simpler version of an app's icon, drawn for a tile under 32 pixels wide, where the icon's own drawing would blur.
+   *
+   * @param app The app.
+   * @returns The path from the package's root, such as `"icons/browser-small.svg"`, or `null` for an app whose one drawing reads at every size.
+   *
+   * @example
+   * ```ts
+   * import { App, AppIcons } from "@noldova/brand";
+   *
+   * const file = AppIcons.smallFileOf(App.Browser) ?? AppIcons.fileOf(App.Browser); // "icons/browser-small.svg"
+   * ```
+   */
+  public static smallFileOf(app: App): string | null;
+
+  /**
    * Gives the path of an app's built glyph alone, without its tile, inside this package.
    *
    * @param app The app.
@@ -619,10 +634,10 @@ export declare class BrandAssets {
   public folders(): string[];
 
   /**
-   * Gives every source, each app's icon, Noldova's icon and each logo, with the files built from it: one per app icon, Noldova's icon
+   * Gives every source, each app's icon and its small version, Noldova's icon and each logo, with the files built from it: one per app icon, Noldova's icon
    * at 512 px and at each of {@link NoldovaIcon.sizes}, and each logo on each {@link Background}.
    *
-   * @returns The sources, in the order of {@link App}, then Noldova's icon, then the order of {@link Logo}.
+   * @returns The sources, in the order of {@link App}, an icon's small version after it, then Noldova's icon, then the order of {@link Logo}.
    *
    * @example
    * ```ts
@@ -2139,6 +2154,11 @@ export declare class RasterImage {
   public readonly colour: string | null;
 
   /**
+   * The path of the source the image is drawn from when it isn't its file's own, such as `"icons/browser-small.svg"`, or `null` for the file's own.
+   */
+  public readonly path: string | null;
+
+  /**
    * The size the image is rendered at, in pixels.
    */
   public readonly size: number;
@@ -2149,6 +2169,7 @@ export declare class RasterImage {
    * @param size The size the image is rendered at, in pixels.
    * @param builder Builds the SVG to render from the source's text, throwing {@link BrandException} when the source breaks a rule.
    * @param colour The one colour the rendered image is drawn in, with alpha, or `null`, the default, for any colours.
+   * @param path The path of another source the image is drawn from, or `null`, the default, for its file's own.
    *
    * @example
    * ```ts
@@ -2157,12 +2178,12 @@ export declare class RasterImage {
    * const image = new RasterImage(32, (source: string) => new IconBuilder().buildNoldova(source, 32));
    * ```
    */
-  public constructor(size: number, builder: (source: string) => string, colour?: string | null);
+  public constructor(size: number, builder: (source: string) => string, colour?: string | null, path?: string | null);
 
   /**
    * Builds the SVG to render.
    *
-   * @param source The source's SVG text.
+   * @param source The SVG text of the source at {@link RasterImage.path}, or of the file's own.
    * @returns The SVG to render at {@link RasterImage.size} pixels.
    * @throws {@link BrandException} synchronously, when the builder refuses the source.
    *

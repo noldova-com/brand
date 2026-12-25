@@ -53,6 +53,10 @@ export class AppIcons {
     return Resources.formatIconFile(app);
   }
 
+  public static smallFileOf(app: App): string | null {
+    return app === App.Browser ? Resources.formatSmallIconFile(app) : null;
+  }
+
   public static glyphFileOf(app: App, background: Background): string {
     return Resources.formatGlyphFile(app, background);
   }

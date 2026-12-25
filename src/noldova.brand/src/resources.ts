@@ -78,6 +78,10 @@ export class Resources {
     return `icons/${file}.svg`;
   }
 
+  public static formatSmallIconFile(file: string): string {
+    return `icons/${file}-small.svg`;
+  }
+
   public static formatLogoSource(logo: string): string {
     return `logos/${logo}.svg`;
   }
