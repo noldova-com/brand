@@ -12,9 +12,9 @@ import { AppGroup } from "@noldova/brand";
 @TestClass
 export class AppGroupTests {
   @TestMethod
-  public namesTheSevenGroups(): void {
+  public namesTheEightGroups(): void {
     Assert.areEqual(
-      JSON.stringify(["agents", "developer-tools", "office", "communication", "creative", "business", "platform"]),
+      JSON.stringify(["agents", "developer-tools", "office", "communication", "creative", "business", "platform", "web"]),
       JSON.stringify(Object.values(AppGroup)));
   }
 }

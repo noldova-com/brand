@@ -48,6 +48,18 @@ export class TrayBuilderTests {
   }
 
   @TestMethod
+  public async shrinksAGlyphWiderThanTheTemplatesAreaToFitItAndLeavesTheOthersAsTheyAre(): Promise<void> {
+    const browser = new TrayBuilder().build(App.Browser, await readFile(AppIcons.fileOf(App.Browser), "utf8"), TrayState.Idle, TrayStyle.Template);
+
+    Assert.isTrue(browser.includes("><g transform=\"translate(256 256) scale(0.9864) translate(-256 -256)\"><g fill=\"#000000\"><path "), browser);
+    for (const app of Object.values(App).filter(t => t !== App.Browser)) {
+      const built = new TrayBuilder().build(app, await readFile(AppIcons.fileOf(app), "utf8"), TrayState.Idle, TrayStyle.Template);
+
+      Assert.isFalse(built.includes(" scale("), app);
+    }
+  }
+
+  @TestMethod
   public async marksUnreadOnTheTileWithAWhiteDotInsideItsTopRightCornerCuttingTheGlyphButNotTheTileAwayAroundIt(): Promise<void> {
     const built = new TrayBuilder().build(App.Commitline, await readFile(AppIcons.fileOf(App.Commitline), "utf8"), TrayState.Unread, TrayStyle.Tile);
 
@@ -110,7 +122,7 @@ export class TrayBuilderTests {
 
       Assert.isFalse(built.includes(AppIcons.colourOf(app)), app);
       Assert.isFalse(built.includes("#ffffff"), app);
-      Assert.isTrue(built.includes("stroke=\"#000000\""), app);
+      Assert.isTrue(built.includes("=\"#000000\""), app);
     }
   }
 

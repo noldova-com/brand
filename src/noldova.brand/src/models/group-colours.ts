@@ -25,6 +25,8 @@ export class GroupColours {
         return "#9c36b5";
       case AppGroup.Platform:
         return "#495057";
+      case AppGroup.Web:
+        return "#7048e8";
     }
   }
 }

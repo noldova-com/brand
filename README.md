@@ -18,6 +18,7 @@ Every app icon is a white glyph on a rounded square in its group's colour, the s
 | Creative | `#c2255c` |
 | Business | `#9c36b5` |
 | Platform | `#495057` |
+| Web, the apps that go to the web | `#7048e8` |
 
 ## Logos
 

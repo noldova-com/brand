@@ -22,7 +22,7 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 | Part | Owns |
 |---|---|
 | `enums/app.ts` | `App`, the apps with an icon here, each value its icon's file name |
-| `enums/app-group.ts` | `AppGroup`, the seven groups |
+| `enums/app-group.ts` | `AppGroup`, the eight groups |
 | `enums/logo.ts` | `Logo`, the logos, each value its source's file name |
 | `enums/background.ts` | `Background`, dark or light, the backgrounds a logo is built for |
 | `models/group-colours.ts` | `GroupColours`, each group's colour, written in this file and nowhere else |
@@ -72,6 +72,8 @@ The package ships the icons and logos it builds from `icons/` and `logos/`; ever
 
 - The package's code imports only `@noldova/context.core`, a peer dependency, for its type checks, and not Node.js, so an app's browser bundle can take the colours and the paths.
 - An icon's source is a 512 by 512 SVG: its `<svg>` tag carries the app's name as `aria-label`; its tile is `<rect width="512" height="512" rx="112" fill="<group colour>"/>`; its glyph is drawn in white, with round caps and joins and `stroke-width="32"`, or `"24"` for Commander's, whose glyph the Owner chose lighter, as the sources here are.
+  A glyph may have sharp cuts where one part passes in front of another, as Browser's ring does before its planet: the cut ends follow the curve that cuts them, and the gap is at least 16 units, so it stays open at 32 px.
+  Such a glyph is drawn as filled outlines, since a stroke's ends would be round and the builders take no mask or clip.
 - `IconBuilder` refuses a source whose `<svg>` tag isn't that one, whose tile isn't in its app's group colour, or whose glyph uses a `fill` or `stroke` that is neither `none` nor a colour with at least 3:1 contrast on the tile, by WCAG's relative luminance.
 - `GlyphBuilder` builds an app's glyph from the icon's own source, as `IconBuilder.build` checks and returns it, with its tile taken away, so the glyph is the tile icon's own shapes; it paints every `fill` and `stroke` that isn't `none` in the logos' ink for the background, and its view box is `GlyphBounds`': each shape's exact extent, a curve's by where it turns, widened by half its stroke, rounded out to whole units. `GlyphBounds` measures `<circle>`, `<ellipse>`, `<rect>` and `<path>` of M, L, H, V, C and Z, moved by `translate` and turned by `rotate`, and refuses, naming it, any other shape, command or transform, a transformed `<g>`, a stroke without round caps and joins, attribute text other than `name="value"` pairs, or a closing tag that closes nothing, whose extent it would get wrong; a new icon drawn another way fails the build until `GlyphBounds` measures it.
 - Noldova's icon belongs to no group: its tile is white, `<rect width="512" height="512" rx="112" fill="#ffffff"/>`, with an edge, a `#e0e0e0` stroke on a `<rect>` that the source draws for 512 px, 1 unit wide and inset by half a unit; its glyph is Noldova Sans Rounded's "N", the wordmark's, in the logos' on-light `#3b3b3b`, 216 units tall and centred, about as tall as the apps' glyphs, which `WordmarkSetter.buildNoldovaIcon` sets. `IconBuilder.buildNoldova` checks it as `build` checks an app's, the glyph's contrast against white included, and redraws the edge for the size it builds, 512 / size units wide and inset by half that, so the edge is one device pixel wide and wholly inside the tile; the build writes `icons/noldova.svg` for 512 px and `icons/noldova-<size>.svg` for 16, 32, 64 and 256 px.

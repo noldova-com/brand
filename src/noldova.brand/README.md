@@ -33,6 +33,7 @@ const group = AppIcons.groupOf(App.Desktop); // AppGroup.Platform
 | `AppGroup.Creative` | `#c2255c` |
 | `AppGroup.Business` | `#9c36b5` |
 | `AppGroup.Platform` | `#495057` |
+| `AppGroup.Web` | `#7048e8` |
 
 ### Icons
 
@@ -45,7 +46,7 @@ The package holds each app's icon, a white glyph on a rounded tile in its group'
 | `App.Terminal` | Developer tools | `icons/terminal.svg` |
 | `App.Commander` | Developer tools | `icons/commander.svg` |
 | `App.Desktop` | Platform | `icons/desktop.svg` |
-| `App.Browser` | Platform | `icons/browser.svg` |
+| `App.Browser` | Web | `icons/browser.svg` |
 
 Noldova's own icon, `NoldovaIcon.file`, is `icons/noldova.svg`: the "N" of its wordmark in `#3b3b3b` on a white tile with a 1 px `#e0e0e0` edge, in no group.
 Its 1 px edge is drawn for the size the icon is shown at, so the package also ships `icons/noldova-16.svg`, `-32`, `-64` and `-256`, `NoldovaIcon.fileAt(size)`: use the file for the size you show, and `icons/noldova.svg` at 512 px.
@@ -101,7 +102,7 @@ Each state comes in five files:
 |---|---|---|
 | `tray-<state>.ico` | 16, 20, 24, 32, 40 and 48 px in one file | Windows: the app's icon, its glyph on its tile, with white marks on the tile |
 | `tray-<state>.png` and `tray-<state>@2x.png` | 32 and 64 px | Linux: the same |
-| `tray-<state>Template.png` and `tray-<state>Template@2x.png` | 16 and 32 px | The macOS menu bar: the glyph without its tile, its strokes a quarter wider, a template image in black with alpha, which macOS colours for the bar |
+| `tray-<state>Template.png` and `tray-<state>Template@2x.png` | 16 and 32 px | The macOS menu bar: the glyph without its tile, its strokes a quarter wider, a glyph of filled outlines as it is, and one wider than the image shrunk to fit it, a template image in black with alpha, which macOS colours for the bar |
 
 On Windows and Linux the tile reads on a light and a dark taskbar alike, so there are no `-light` files.
 In a template image the marks are black, like the glyph.

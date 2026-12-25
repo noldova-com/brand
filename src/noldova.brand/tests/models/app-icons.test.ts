@@ -28,11 +28,11 @@ export class AppIconsTests {
     Assert.areEqual(AppGroup.Platform, AppIcons.groupOf(App.Desktop));
     Assert.areEqual(AppGroup.DeveloperTools, AppIcons.groupOf(App.Terminal));
     Assert.areEqual(AppGroup.DeveloperTools, AppIcons.groupOf(App.Commander));
-    Assert.areEqual(AppGroup.Platform, AppIcons.groupOf(App.Browser));
+    Assert.areEqual(AppGroup.Web, AppIcons.groupOf(App.Browser));
     Assert.areEqual("#3b5bdb", AppIcons.colourOf(App.TeamRun));
     Assert.areEqual("#0c8a76", AppIcons.colourOf(App.Terminal));
     Assert.areEqual("#495057", AppIcons.colourOf(App.Desktop));
-    Assert.areEqual("#495057", AppIcons.colourOf(App.Browser));
+    Assert.areEqual("#7048e8", AppIcons.colourOf(App.Browser));
   }
 
   @TestMethod

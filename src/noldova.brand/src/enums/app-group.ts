@@ -13,5 +13,6 @@ export enum AppGroup {
   Communication = "communication",
   Creative = "creative",
   Business = "business",
-  Platform = "platform"
+  Platform = "platform",
+  Web = "web"
 }
